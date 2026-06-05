@@ -6,9 +6,9 @@ Development plans and migration guides for the lvgljs project.
 
 | Plan | Description |
 |------|-------------|
-| [Style System Refactor](Style-System-Refactor.md) | Numeric batch channel for all style properties; phased removal of string dispatch |
-| [Style Refactor Migration Checklist](Style-Refactor-Migration-Checklist.md) | Milestone checkboxes (`style-*` IDs), verification commands, smoke matrix |
-| [Bridge & Component Alignment Plan](Bridge-&-Component-Alignment-Plan.md) | Keep TS bridge, React wrappers, and C++ `*_wrap.cpp` bindings in sync |
+| [Style System Refactor](Style-System-Refactor) | Numeric batch channel for all style properties; phased removal of string dispatch |
+| [Style Refactor Migration Checklist](Style-Refactor-Migration-Checklist) | Milestone checkboxes (`style-*` IDs), verification commands, smoke matrix |
+| [Bridge & Component Alignment Plan](Bridge-&-Component-Alignment-Plan) | Keep TS bridge, React wrappers, and C++ `*_wrap.cpp` bindings in sync |
 
 ## Local editing
 
@@ -55,8 +55,7 @@ Each plan has a numbered **Milestones** table at the top (`#` = display order).
 
 - Section heading: `## Title` (plain markdown; no `{#id}` suffix).
 - Links: `[Title](#title-slug)` - slug from heading text (VS Code / GitHub rules).
-- Cross-page (local): `[Native pipe migration](Style-System-Refactor.md#native-pipe-migration)`.
-- Cross-page (GitHub wiki): `[Native pipe migration](Style-System-Refactor#native-pipe-migration)`.
+- Cross-page: `[Native pipe migration](Style-System-Refactor#native-pipe-migration)` (omit `.md`; wiki page slug; VS Code/Cursor resolve sibling `.md` files automatically).
 
 Renumber `#` rows when order changes; IDs stay fixed for checklists. Renaming a title requires updating link anchors.
 
