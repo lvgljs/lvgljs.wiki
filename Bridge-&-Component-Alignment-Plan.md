@@ -1,8 +1,30 @@
+# Bridge & Component Alignment Plan
+
 Audit of `src/render/react/core/bridge.ts` against TypeScript React wrappers and C++ `*_wrap.cpp` native bindings.
 
 **Goal:** keep the TS type hierarchy, React component wrappers, and C++ JS bindings in sync so props and reconciler calls never hit missing native methods.
 
 **Scope:** all 21 native components declared in `Registry`; 19 are registered in `component.cpp` and built via `CMakeLists.txt`.
+
+Editing rules: [Home - Plan conventions](Home#plan-conventions) (no Changes section; no ghost references to removed items).
+
+## Milestones
+
+`#` is display order only. **ID** is the stable slug; **Title** is the section heading and link text. Use `[Title](#id)` for links. Renumber rows when milestones are inserted or removed.
+
+| # | ID | Title | Focus | Priority | Status |
+|---|-----|-------|-------|----------|--------|
+| 1 | `bridge-chart-fixes` | [Chart runtime fixes](#chart-runtime-fixes) | Chart runtime fixes (axis data, style diff) | P0 | Not started |
+| 2 | `bridge-mask-reconciler` | [Mask reconciler and prop safety](#mask-reconciler-and-prop-safety) | Mask reconciler and prop safety | P1 | Not started |
+| 3 | `bridge-window-component` | [Window component stack](#window-component-stack) | Window component stack | P2 | Not started |
+| 4 | `bridge-list-component` | [List component wiring](#list-component-wiring) | List component wiring | P2 | Not started |
+| 5 | `bridge-cleanup-docs` | [Cleanup and documentation](#cleanup-and-documentation) | Cleanup and documentation | P3 | Not started |
+
+- [Chart runtime fixes](#chart-runtime-fixes)
+- [Mask reconciler and prop safety](#mask-reconciler-and-prop-safety)
+- [Window component stack](#window-component-stack)
+- [List component wiring](#list-component-wiring)
+- [Cleanup and documentation](#cleanup-and-documentation)
 
 ---
 
@@ -43,11 +65,11 @@ Mask is correctly typed as `LvgljsChildContainerComponent`. Empty `moveToFront` 
 
 ---
 
-## Phase 1 - Critical runtime fixes (Chart)
 
+## Chart runtime fixes
 **Priority:** P0 - throws if props are used.
 
-### 1.1 Chart axis data methods missing in native
+### Chart axis data methods missing in native
 
 **Problem:** `Chart/comp.ts` calls `comp.setBottomAxisData()` and `comp.setTopAxisData()`, but:
 
@@ -73,7 +95,7 @@ Mask is correctly typed as `LvgljsChildContainerComponent`. Empty `moveToFront` 
 1. Remove `bottomAxisData` / `topAxisData` from `ChartProps`
 2. Remove the corresponding setters in `Chart/comp.ts`
 
-### 1.2 Chart style diff bug
+### Chart style diff bug
 
 **Problem:** Wrong `oldStyleSheet` references in `Chart/comp.ts`:
 
@@ -86,11 +108,11 @@ Mask is correctly typed as `LvgljsChildContainerComponent`. Empty `moveToFront` 
 
 ---
 
-## Phase 2 - Mask reconciler & prop safety
 
+## Mask reconciler and prop safety
 **Priority:** P1 - silent bugs on child reorder / invalid align props.
 
-### 2.1 Wire `insertBefore` on Mask
+### Wire `insertBefore` on Mask
 
 **Problem:** Reconciler calls `parent.insertBefore(child, beforeChild)` (`reconciler/index.js`). Mask native exposes `insertChildBefore`, but `Mask/comp.ts` has an empty stub.
 
@@ -104,7 +126,7 @@ insertBefore(child, beforeChild) {
 
 **Note:** C++ `insertChildBefore` currently ignores `beforeChild`; it only reparents. Full index-based reorder is a separate native enhancement.
 
-### 2.2 Mask `align` / `alignTo` safety
+### Mask `align` / `alignTo` safety
 
 **Problem:** Mask uses `CommonComponentApi`, which calls `comp.align()` / `comp.alignTo()`, but Mask native has no those methods.
 
@@ -114,14 +136,14 @@ insertBefore(child, beforeChild) {
 - No-op overrides on `MaskComp`, or
 - Document that Mask must not receive `align` / `alignTo` props
 
-### 2.3 Same `insertBefore` gap on Button (and Window when enabled)
+### Same `insertBefore` gap on Button (and Window when enabled)
 
 Button native has `insertChildBefore`; `Button/comp.ts` stub is empty. Apply the same `super.insertChildBefore` wiring if child reorder under Button is supported.
 
 ---
 
-## Phase 3 - Window component (currently broken)
 
+## Window component stack
 **Priority:** P2 - only if Window is needed; export is already commented out in `index.ts`.
 
 **Problem:**
@@ -147,8 +169,8 @@ Button native has `insertChildBefore`; `Button/comp.ts` stub is empty. Apply the
 
 ---
 
-## Phase 4 - List component (not wired)
 
+## List component wiring
 **Priority:** P2 - only if List is needed.
 
 **Problem:** `Registry.List` exists in `bridge.ts`, but:
@@ -184,26 +206,18 @@ Button native has `insertChildBefore`; `Button/comp.ts` stub is empty. Apply the
 
 ---
 
-## Phase 5 - Cleanup & documentation
 
+## Cleanup and documentation
 **Priority:** P3
 
-### 5.1 Fix typo in `bridge.ts` - done
-
-Corrupted comment bytes on line 86 were normalized by `scripts/markdown_normalize.py` (comment-only pass on `src/**/*.ts`). Current text:
-
-```typescript
-/** Leaf widgets with setBackgroundImage but no child tree (Arc, Switch, ...). */
-```
-
-### 5.2 Document `insertChildBefore` limitation
+### Document `insertChildBefore` limitation
 
 `bridge.ts` declares optional `beforeChild`, but C++ `WRAPPED_INSERT_CHILD` ignores it. Either:
 
 - Update TS types to match reality (`insertChildBefore(child)` only), or
 - Extend C++ to pass `beforeChild` and use `lv_obj_move_to_index`
 
-### 5.3 Optional: tighten `CommonComponentApi` typing
+### Optional: tighten `CommonComponentApi` typing
 
 `comp` is typed as `any` in `common/index.ts`, so TS cannot catch align calls on Mask. Consider component-specific setter factories or stricter generics.
 
@@ -211,7 +225,7 @@ Corrupted comment bytes on line 86 were normalized by `scripts/markdown_normaliz
 
 ## Verification checklist
 
-After each phase:
+After each milestone:
 
 - [ ] Build succeeds (`CMakeLists.txt` sources match registered inits)
 - [ ] Every method on `Lvgljs*Component` in `bridge.ts` exists in corresponding `*_wrap.cpp`
@@ -223,7 +237,7 @@ After each phase:
 
 ## Recommended execution order
 
-1. **Phase 1** - Chart (axis data decision + style oldStyleSheet)
-2. **Phase 2** - Mask `insertBefore` + align safety; Button `insertBefore`
-3. **Phase 3 or 4** - Window / List: implement or remove from Registry
-4. **Phase 5** - ~~comment typo~~ (done via `markdown_normalize.py`), `insertChildBefore` docs, typing cleanup
+1. [Chart runtime fixes](#chart-runtime-fixes) - Chart (axis data decision + style oldStyleSheet)
+2. [Mask reconciler and prop safety](#mask-reconciler-and-prop-safety) - Mask `insertBefore` + align safety; Button `insertBefore`
+3. [Window component stack](#window-component-stack) or [List component wiring](#list-component-wiring) - implement or remove from Registry
+4. [Cleanup and documentation](#cleanup-and-documentation) - `insertChildBefore` docs, typing cleanup

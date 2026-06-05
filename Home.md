@@ -1,1 +1,67 @@
-Welcome to the lvgljs wiki!
+# lvgljs wiki
+
+Development plans and migration guides for the lvgljs project.
+
+## Plans
+
+| Plan | Description |
+|------|-------------|
+| [Style System Refactor](Style-System-Refactor.md) | Numeric batch channel for all style properties; phased removal of string dispatch |
+| [Style Refactor Migration Checklist](Style-Refactor-Migration-Checklist.md) | Milestone checkboxes (`style-*` IDs), verification commands, smoke matrix |
+| [Bridge & Component Alignment Plan](Bridge-&-Component-Alignment-Plan.md) | Keep TS bridge, React wrappers, and C++ `*_wrap.cpp` bindings in sync |
+
+## Local editing
+
+Clone or update the wiki under `doc/wiki/` in the main repo:
+
+```powershell
+git clone https://github.com/lvgljs/lvgljs.wiki.git doc/wiki
+```
+
+Edit pages here, then push from `doc/wiki/`:
+
+```powershell
+cd doc/wiki
+git add -A
+git commit -m "your message"
+git push origin master
+```
+
+Pages appear on GitHub at https://github.com/lvgljs/lvgljs/wiki
+
+### VS Code / Cursor preview links
+
+VS Code and GitHub derive heading anchors from the heading text (lowercase, spaces to `-`, punctuation removed). Example: `## TypeScript batch API` -> `#typescript-batch-api`; link as `[TypeScript batch API](#typescript-batch-api)`.
+
+Install [Markdown All in One](https://marketplace.visualstudio.com/items?itemName=yzhang.markdown-all-in-one) for editing shortcuts and TOC:
+
+```powershell
+cursor --install-extension yzhang.markdown-all-in-one
+```
+
+Preview with `Ctrl+Shift+V` (or `Ctrl+K V` to the side). In-page milestone links then work without extra extensions.
+
+**Tradeoff:** if you rename a milestone **Title**, update every `[Title](#...)` link to match the new slug. The **ID** column (`style-ts-batch-api`, etc.) stays stable for checklists and codegen; it is not used as the markdown anchor.
+
+## Milestone IDs and titles
+
+Each plan has a numbered **Milestones** table at the top (`#` = display order).
+
+| Column | Role |
+|--------|------|
+| **ID** | Stable slug (e.g. `style-batch-only`); plain text in the table; never changes when reordered |
+| **Title** | Readable name; section heading and link text |
+| **Focus** | One-line scope summary |
+
+- Section heading: `## Title` (plain markdown; no `{#id}` suffix).
+- Links: `[Title](#title-slug)` - slug from heading text (VS Code / GitHub rules).
+- Cross-page (local): `[Native pipe migration](Style-System-Refactor.md#native-pipe-migration)`.
+- Cross-page (GitHub wiki): `[Native pipe migration](Style-System-Refactor#native-pipe-migration)`.
+
+Renumber `#` rows when order changes; IDs stay fixed for checklists. Renaming a title requires updating link anchors.
+
+## Plan conventions
+
+- **No Changes section.** Do not add a "Changes", changelog, or edit-history section to plan pages. Completed work is recorded in git history and milestone status (`Done`, checkboxes). Keep plans forward-looking only.
+- **No ghost references.** When you remove a milestone, task, script, or section from a plan, delete every remaining mention in that plan (milestone table rows, execution-order bullets, cross-links, `Partial` / `done` callouts, strikethrough notes). Do not leave pointers to removed work; git history is enough.
+- **Milestone headings.** Each milestone section is `## Title`. Link milestones as `[Title](#title-slug)` in the table Title column, the bullet list under the table, and inline references on the same page. The **ID** column holds the stable slug for checklists only.
