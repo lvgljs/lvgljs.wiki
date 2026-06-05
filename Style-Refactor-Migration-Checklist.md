@@ -12,15 +12,17 @@ Milestones are additive until [Batch-only native API](#batch-only-native-api). S
 | 2 | `style-ts-batch-api` | [TypeScript batch API](#typescript-batch-api) | `prop.ts` batch API (not pipe migration) | Done |
 | 3 | `style-cpp-batch-bridge` | [C++ batch bridge](#c-batch-bridge) | C++ batch bridge + CSS handlers + E2E spike | Done |
 | 4 | `style-native-pipes` | [Native pipe migration](#native-pipe-migration) | Native-route pipe batch migration | Not started |
-| 5 | `style-handler-pipes` | [Handler pipe migration](#handler-pipe-migration) | Handler-route pipes + transition id unification | Not started |
-| 6 | `style-batch-only` | [Batch-only native API](#batch-only-native-api) | Drop string dispatch and Symbol side channels | Not started |
-| 7 | `style-optional-cleanup` | [Optional cleanup](#optional-cleanup) | Optional shrink/cleanup | Not started |
+| 5 | `style-handler-pipes` | [Handler pipe migration](#handler-pipe-migration) | Handler-route pipes -> `Process*Prop` / batch | Not started |
+| 6 | `style-transition-property-improve` | [Transition-property improvements](#transition-property-improvements) | **`trans.ts`**: side channel, transform batch, timing wire, smoke | Partial |
+| 7 | `style-batch-only` | [Batch-only native API](#batch-only-native-api) | Drop string dispatch and Symbol side channels | Not started |
+| 8 | `style-optional-cleanup` | [Optional cleanup](#optional-cleanup) | Optional shrink/cleanup | Not started |
 
 - [Style prerequisites](#style-prerequisites)
 - [TypeScript batch API](#typescript-batch-api)
 - [C++ batch bridge](#c-batch-bridge)
 - [Native pipe migration](#native-pipe-migration)
 - [Handler pipe migration](#handler-pipe-migration)
+- [Transition-property improvements](#transition-property-improvements)
 - [Batch-only native API](#batch-only-native-api)
 - [Optional cleanup](#optional-cleanup)
 
@@ -29,10 +31,12 @@ Milestones are additive until [Batch-only native API](#batch-only-native-api). S
 
 ## Style prerequisites
 - [x] `scripts/style_prop_manifest.json`
-- [x] `transition_aliases` + `transition_only` in manifest; generated `TRANSITION_PROP` (**120** tokens) + `resolveTransitionProp` in `lv_style_prop.ts`
+- [x] `css_typo_hints` + `transition_typo_hints` + `transition_only` in manifest; generated `lv_style_prop.ts` + `style_prop_helpers.ts`
+- [x] `src/render/react/core/style/index.ts` - `StyleSheet.transform` calls `HintMiswrittenCssKey()` from `style_prop_helpers.ts`
+- [x] `src/render/react/core/style/pipe/trans.ts` - **`ResolveTransitionProperties(style)`** from `style_prop_helpers.ts`
 - [x] `lv_conf_manifest.json` `lv_style_prop_meta` symbols (`LV_STYLE_PROP_*` flags from `misc/lv_style.h`)
 - [x] `scripts/style_prop_gen.py` + `style_prop_validate.py` (emit / validate `lv_style_prop.ts`)
-- [x] Generated `lv_style_prop.ts` - **71** `STYLE_PROP` entries (61 native keys + 10 handler groups) and `PROP_VALUE_KIND`
+- [x] Generated `lv_style_prop.ts` - **72** `STYLE_PROP` entries (62 native keys + 10 handler groups) and `PROP_VALUE_KIND`
 - [x] `scripts/codegen.py` - `yarn run gen:all` / `gen:all:check`
 - [x] `scripts/style_migration_check.py` in `gen:all:check`
 - [x] `lv_style_prop_extend.h` / `.cpp` (virtual `LV_STYLE_CSS_*` props)
@@ -75,7 +79,8 @@ Handler keys in `STYLE_PROP` are codegen output from [Style prerequisites](#styl
 ### Wiring
 
 - [x] `comp.cpp` - legacy string loop, then batch, then `STYLE_PROP_TRANSITION`
-- [x] `trans.ts` - `result[STYLE_PROP_TRANSITION]` (not `result["transition"]`)
+- [x] `trans.ts` - **`ResolveTransitionProperties(style)`** / generated **`TRANSITION_PROP`** (no hand `transitionProperty` map)
+- [x] `style/index.ts` - `StyleSheet.transform` calls `HintMiswrittenCssKey()` on each style key before pipes run
 - [x] `padding.ts` E2E - `ProcessCoordProp`, no `result["padding-*"]`
 - [x] `index.ts` - compact `STYLE_PROP_BATCH`
 - [x] `ninja` succeeds
@@ -94,10 +99,9 @@ Replace `ProcessPxOrPercent` -> `ProcessCoordProp(result, STYLE_PROP[key], value
 2. `pos.ts`, `flex.ts`
 3. `background.ts`, `border.ts`, `outline.ts`, `shadow.ts`, `line.ts`, `arc.ts`
 4. `text.ts` (not `font-size`)
-5. `trans.ts` (transforms only; not `transition`)
-6. `misc.ts`
+5. `misc.ts`
 
-**Out of scope:** `display.ts` (handler only; see [Handler pipe migration](#handler-pipe-migration)).
+**Out of scope:** `display.ts` (handler only); **`trans.ts`** ([Transition-property improvements](#transition-property-improvements)).
 
 ### Done when
 
@@ -116,16 +120,64 @@ Replace `ProcessPxOrPercent` -> `ProcessCoordProp(result, STYLE_PROP[key], value
 | `scroll.ts` | `scroll` (include `dir`) |
 | `text.ts` | `font-size`, `text-overflow` - **drop `font-size-1`** |
 | `grid.ts` | `grid-layout`, `grid-cell` |
-| `trans.ts` | `img-transform`, `chart-zoom` (batch); `transition-property` already on `STYLE_PROP_TRANSITION` |
 
-Use [Transition property ids](Style-System-Refactor#transition-property-ids-unify-with-style_prop) in [Style System Refactor](Style-System-Refactor): **`props[]` from `TRANSITION_PROP` / `resolveTransitionProp`**, not hand `transitionProperty`. Do not add transition to `STYLE_PROP_BATCH`.
+**Out of scope:** **`trans.ts`** - [Transition-property improvements](#transition-property-improvements).
 
 ### Done when
 
 - [ ] No handler string keys from pipes
 - [ ] `python scripts/style_migration_check.py --handler` passes
-- [ ] `trans.ts` has no `transitionProperty` object; transition smoke uses full `LvStyleProp` ids in `props[]`
-- [ ] Smoke: grid, transition, scroll, Window
+- [ ] Smoke: grid, scroll, Window
+
+---
+
+
+## Transition-property improvements
+
+**ID:** `style-transition-property-improve`. All **`trans.ts`** work. See [Style System Refactor - Transition-property improvements](Style-System-Refactor#transition-property-improvements).
+
+### Baseline (done)
+
+- [x] **`TRANSITION_PROP`**, **`TRANSITION_TYPO_HINTS`**, codegen helpers
+- [x] **`HintMiswrittenTransitionProp`**, **`HintUnknownTransitionProp`**, **`ResolveTransitionProperties(style)`**
+- [x] **`trans.ts`** side channel via **`STYLE_PROP_TRANSITION`** (no hand `transitionProperty` map)
+- [x] **`StyleSheet.transform`** style-key hints via **`HintMiswrittenCssKey()`**
+
+### TransStyle migration (not started)
+
+- [ ] Native transforms (`translate*`, `scale`, `rotate`, `transform-width`, `transform-height`) -> batch `Process*Prop`
+- [ ] Image: `scale` / `rotate` / `transform-origin` -> **`STYLE_PROP["img-transform"]`** batch
+- [ ] Chart: `scaleX` / `scaleY` -> **`STYLE_PROP["chart-zoom"]`** batch
+- [ ] Drop **`result["img-origin"]`** and other legacy string keys from **`trans.ts`**
+- [ ] **`ApplyTransitionDescriptor`** + **`ApplyTransformStyle`** split
+
+### P0 - C++ delay
+
+- [ ] **`CompSetTransition`**: pass **`delay`** to **`lv_style_transition_dsc_init`**
+
+### P1 - Resolver hardening
+
+- [ ] Dedupe **`LvStylePropId`** in **`ResolveTransitionProperties`**
+- [ ] **`transition-property: none`** semantics + **`doc/style/transition.md`**
+- [ ] Drop-summary dev hint when tokens ignored
+- [ ] Interim warn on unknown **`transition-timing-function`**
+
+### P2 - Transition timing functions
+
+- [ ] Manifest **`transition_timing_functions`** + **`ResolveTransitionTimingFunction`**
+- [ ] Wire slot 3 numeric index; C++ static pointer array
+
+### P3 - Audit and smoke
+
+- [ ] Manifest **`transition_unsupported`** (optional) after LVGL audit
+- [ ] Smoke: typo, unknown, mixed tokens; full **`LvStyleProp`** ids in C++
+- [ ] Update **`doc/style/transition.md`**
+
+### Done when
+
+- [ ] No legacy string keys from **`trans.ts`**; transforms on batch
+- [ ] C++ **`transition-delay`** works end-to-end
+- [ ] P1-P2 complete; transition smoke matrix passes
 
 ---
 
@@ -149,7 +201,15 @@ Use [Transition property ids](Style-System-Refactor#transition-property-ids-unif
 
 
 ## Optional cleanup
-Inline small handlers, grid/font/transition pure batch, rename `CompSetTextOverFLow`, drop `CompSetFontSize1`, shrink `transition_aliases`, dev warning for unknown `transition-property` tokens.
+Inline small handlers, grid/font pure batch, rename `CompSetTextOverFLow`, drop `CompSetFontSize1`, shrink typo-hint maps, [Per-component style applicability](Style-System-Refactor#per-component-style-applicability-future). All **`trans.ts`** work: [Transition-property improvements](Style-System-Refactor#transition-property-improvements).
+
+### Per-component style applicability (future)
+
+- [ ] Manifest + codegen: applicable style/transition keys per **`compName`**
+- [ ] **`HintInapplicableStyleKey`**, **`HintInapplicableTransitionProp`** (separate from typo / unknown hints)
+- [ ] Wire into **`StyleSheet.transform`** and **`ResolveTransitionProperties(style, compName)`**
+
+See [Style System Refactor - Per-component style applicability](Style-System-Refactor#per-component-style-applicability-future).
 
 ---
 
@@ -190,13 +250,15 @@ TS-only changes (`prop.ts`, pipes, gen) do not need native rebuild unless `lv_co
 
 | File | After [TypeScript batch API](#typescript-batch-api) | After [Batch-only native API](#batch-only-native-api) |
 |------|---------------------------|---------------|
-| `lv_style_prop.ts` | 71 `STYLE_PROP` from [Style prerequisites](#style-prerequisites) codegen | unchanged |
+| `lv_style_prop.ts` | 72 `STYLE_PROP`, `CSS_TYPO_HINTS`, `TRANSITION_TYPO_HINTS`, `TRANSITION_PROP`, `PROP_VALUE_KIND` from codegen | unchanged |
+| `style_prop_helpers.ts` | `HintMiswrittenCssKey`, `HintMiswrittenTransitionProp`, **`ResolveTransitionProperties`** from codegen | unchanged |
+| `style/index.ts` | `StyleSheet.transform` + `HintMiswrittenCssKey()`; `nativeSetStyle(result, keys, ...)` + Symbol batch | `nativeSetStyle(batch, styleType, isInit)` |
 | `prop.ts` | batch API + `STYLE_PROP_BATCH` + `STYLE_PROP_TRANSITION` Symbols | batch helpers only; no Symbols |
+| `pipe/trans.ts` | **`ResolveTransitionProperties(style)`** + `STYLE_PROP_TRANSITION` | unchanged |
 | `util.ts` | + `NormalizeCoord`; legacy `Process*` wrappers remain | normalizers only |
 | `pipe/*.ts` | still legacy `result["key"]` | batch only |
 | `style.cpp` | legacy `CompSet*` + batch bridge (single TU) | batch only; no `StyleManager::styles` |
 | `style.hpp` | minimal batch entry points | `NativeStyleInit`, `apply_style_props_batch_from_obj` only |
-| `index.ts` | `nativeSetStyle(result, keys, keys.length, -)` + Symbol batch (transitional) | `nativeSetStyle(batch, styleType, isInit)` |
 
 ---
 
