@@ -312,7 +312,7 @@ Transition uses `this->setTransition` in `BasicComponent::setStyle` (no `user_da
 ## TypeScript batch API
 | Deliverable | Status |
 |-------------|--------|
-| `src/render/react/core/style/prop.ts` - `STYLE_PROP_BATCH`, `STYLE_PROP_TRANSITION`, value types, `StyleAppendProp*`, all `Process*Prop`, `ProcessCssProp`, `compactStylePropBatch`, `assertNoLegacyKey` | Done |
+| `src/render/react/core/style/prop.ts` - `STYLE_PROP_BATCH`, `STYLE_PROP_TRANSITION`, value types, `StyleAppendProp*`, all `Process*Prop`, `ProcessCssProp`, `CompactStylePropBatch` | Done |
 | `NormalizeCoord` in `util.ts` (auto / % / px for batch path) | Done |
 | `yarn run bundle` + `yarn run gen:all:check` | Done (API only; pipes not wired) |
 
