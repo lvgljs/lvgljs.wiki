@@ -170,6 +170,7 @@ Replace `ProcessPxOrPercent` -> `ProcessCoordProp(result, STYLE_PROP[key], value
 ### P3 - Audit and smoke
 
 - [ ] Manifest **`transition_unsupported`** (optional) after LVGL audit
+- [x] Token audit table: [TRANSITION_PROP token audit](Style-System-Refactor#transition_prop-token-audit) (`scripts/transition_prop_audit_gen.py`)
 - [ ] Smoke: typo, unknown, mixed tokens; full **`LvStyleProp`** ids in C++
 - [ ] Update **`doc/style/transition.md`**
 
