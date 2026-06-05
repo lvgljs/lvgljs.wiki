@@ -1,5 +1,3 @@
-# Bridge & Component Alignment Plan
-
 Audit of `src/render/react/core/bridge.ts` against TypeScript React wrappers and C++ `*_wrap.cpp` native bindings.
 
 **Goal:** keep the TS type hierarchy, React component wrappers, and C++ JS bindings in sync so props and reconciler calls never hit missing native methods.
