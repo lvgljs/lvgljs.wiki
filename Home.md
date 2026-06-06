@@ -1,6 +1,6 @@
 # lvgljs wiki
 
-Development plans and migration guides for the lvgljs project.
+Development plans, migration guides, and repeat tasks for the lvgljs project.
 
 ## Plans
 
@@ -9,6 +9,12 @@ Development plans and migration guides for the lvgljs project.
 | [Style System Refactor](Style-System-Refactor) | Numeric batch channel for all style properties; phased removal of string dispatch |
 | [Style Refactor Migration Checklist](Style-Refactor-Migration-Checklist) | Milestone checkboxes (`style-*` IDs), verification commands, smoke matrix |
 | [Bridge & Component Alignment Plan](Bridge-&-Component-Alignment-Plan) | Keep TS bridge, React wrappers, and C++ `*_wrap.cpp` bindings in sync |
+
+## Repeat tasks
+
+| Task | Trigger | Description |
+|------|---------|-------------|
+| [Commit with detailed message](Commit-With-Detailed-Message) | User asks to commit (especially with a full message body) | Inspect diff, stage selectively, write layered commit message, verify |
 
 ## Local editing
 

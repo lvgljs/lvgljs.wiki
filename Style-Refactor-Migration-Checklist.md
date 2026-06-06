@@ -31,8 +31,7 @@ Milestones are additive until [Batch-only native API](#batch-only-native-api). S
 
 ## Style prerequisites
 - [x] `scripts/style_prop_manifest.json`
-- [x] `css_typo_hints` + `transition_typo_hints` + `transition_only` in manifest; generated `lv_style_prop.ts` + `style_prop_helpers.ts`
-- [x] `src/render/react/core/style/index.ts` - `StyleSheet.transform` calls `HintMiswrittenCssKey()` from `style_prop_helpers.ts`
+- [x] `transition_typo_hints` + `transition_only` in manifest; generated `lv_style_prop.ts` + `style_prop_helpers.ts`
 - [x] `src/render/react/core/style/pipe/trans.ts` - **`ResolveTransitionProperties(style)`** from `style_prop_helpers.ts`
 - [x] `lv_conf_manifest.json` `lv_style_prop_meta` symbols (`LV_STYLE_PROP_*` flags from `misc/lv_style.h`)
 - [x] `scripts/style_prop_gen.py` + `style_prop_validate.py` (emit / validate `lv_style_prop.ts`)
@@ -80,7 +79,6 @@ Handler keys in `STYLE_PROP` are codegen output from [Style prerequisites](#styl
 
 - [x] `comp.cpp` - legacy string loop, then batch, then `STYLE_PROP_TRANSITION`
 - [x] `trans.ts` - **`ResolveTransitionProperties(style)`** / generated **`TRANSITION_PROP`** (no hand `transitionProperty` map)
-- [x] `style/index.ts` - `StyleSheet.transform` calls `HintMiswrittenCssKey()` on each style key before pipes run
 - [x] `padding.ts` E2E - `ProcessCoordProp`, no `result["padding-*"]`
 - [x] `index.ts` - compact `STYLE_PROP_BATCH`
 - [x] `ninja` succeeds
@@ -141,7 +139,6 @@ Replace `ProcessPxOrPercent` -> `ProcessCoordProp(result, STYLE_PROP[key], value
 - [x] **`TRANSITION_PROP`**, **`TRANSITION_TYPO_HINTS`**, codegen helpers
 - [x] **`HintMiswrittenTransitionProp`**, **`HintUnknownTransitionProp`**, **`ResolveTransitionProperties(style)`**
 - [x] **`trans.ts`** side channel via **`STYLE_PROP_TRANSITION`** (no hand `transitionProperty` map)
-- [x] **`StyleSheet.transform`** style-key hints via **`HintMiswrittenCssKey()`**
 
 ### TransStyle migration (not started)
 
@@ -172,7 +169,7 @@ Replace `ProcessPxOrPercent` -> `ProcessCoordProp(result, STYLE_PROP[key], value
 - [ ] Manifest **`transition_unsupported`** (optional) after LVGL audit
 - [x] Token audit table: [TRANSITION_PROP token audit](Style-System-Refactor#transition_prop-token-audit) (`scripts/transition_prop_audit_gen.py`)
 - [ ] Smoke: typo, unknown, mixed tokens; full **`LvStyleProp`** ids in C++
-- [ ] Update **`doc/style/transition.md`**
+- [ ] Update **`doc/style/transition.md`** per [User docs plan hint](Style-System-Refactor#user-docs-plan-hint-docstyletransitionmd)
 
 ### Done when
 
@@ -251,9 +248,9 @@ TS-only changes (`prop.ts`, pipes, gen) do not need native rebuild unless `lv_co
 
 | File | After [TypeScript batch API](#typescript-batch-api) | After [Batch-only native API](#batch-only-native-api) |
 |------|---------------------------|---------------|
-| `lv_style_prop.ts` | 72 `STYLE_PROP`, `CSS_TYPO_HINTS`, `TRANSITION_TYPO_HINTS`, `TRANSITION_PROP`, `PROP_VALUE_KIND` from codegen | unchanged |
-| `style_prop_helpers.ts` | `HintMiswrittenCssKey`, `HintMiswrittenTransitionProp`, **`ResolveTransitionProperties`** from codegen | unchanged |
-| `style/index.ts` | `StyleSheet.transform` + `HintMiswrittenCssKey()`; `nativeSetStyle(result, keys, ...)` + Symbol batch | `nativeSetStyle(batch, styleType, isInit)` |
+| `lv_style_prop.ts` | 72 `STYLE_PROP`, `TRANSITION_TYPO_HINTS`, `TRANSITION_PROP`, `PROP_VALUE_KIND` from codegen | unchanged |
+| `style_prop_helpers.ts` | `HintMiswrittenTransitionProp`, **`ResolveTransitionProperties`** from codegen | unchanged |
+| `style/index.ts` | `StyleSheet.transform`; `nativeSetStyle(result, keys, ...)` + Symbol batch | `nativeSetStyle(batch, styleType, isInit)` |
 | `prop.ts` | batch API + `STYLE_PROP_BATCH` + `STYLE_PROP_TRANSITION` Symbols | batch helpers only; no Symbols |
 | `pipe/trans.ts` | **`ResolveTransitionProperties(style)`** + `STYLE_PROP_TRANSITION` | unchanged |
 | `util.ts` | + `NormalizeCoord`; legacy `Process*` wrappers remain | normalizers only |
