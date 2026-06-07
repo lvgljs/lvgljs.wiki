@@ -2,15 +2,39 @@
 
 Branch: `develop/style_gen`
 
+## Architecture (target)
+
+**All configuration lives in the manifest:** `scripts/style-schema.json`.
+
+Codegen scripts (`transition_property_bindings.py`, `style_transition_gen.py`, etc.) are **temporary** and will be removed. Do not add new hardcoded tables or alias lists in Python. Mapping batches below are **manifest edits only** (properties, `TransitionPropertyToken.oneOf`, `x-lv-style-prop`, `x-lv-style-prop-manual`, `x-transition-property-unmatched`).
+
+**Manifest root keys** (in `style-schema.json`):
+
+| Key | Purpose |
+|---|---|
+| `x-lvgl-style-compare-versions` | Extra LVGL refs for legacy trans.ts base-id review |
+| `x-lv-style-symbol-aliases` | LVGL release rename map |
+| `x-force-manual-property-keys` | Bootstrap: keys forced to `x-manual: true` |
+| `x-schema-root-key-order` | Stable top-level key order when writing `style-schema.json` |
+| `$defs.TransitionPropertyToken.oneOf` | Matched tokens, symbols, origins |
+| `$defs.TransitionPropertyToken.x-transition-property-unmatched` | Legacy unmatched + descriptions |
+| `properties.*.x-lv-style-prop-manual` | Extra symbols merged on regen |
+
+Scripts read the manifest only (no `TRANSITION_PROPERTY_BINDINGS` or alias dicts in Python).
+
+**Manifest-only manual symbols:** pre-existing properties that need extra LV symbols without changing `x-manual` declare **`x-lv-style-prop-manual`** (array). Regen merges those into `x-lv-style-prop`; bootstrap preserves the field. Do not flip `x-manual` for this.
+
+---
+
 Goal: refactor **transition-property token -> schema property** mapping to use **only list-based rules** on `x-lv-style-prop` arrays (no manual override alias tables). Add **manual schema properties** for unwired LVGL slots. Clear all **`origin: "none"`** tokens except intentional legacy unmatched entries.
 
 Related code:
 
 | File | Role |
 |---|---|
-| `scripts/transition_property_bindings.py` | Origin logic, manual list merge, cpp scan |
-| `scripts/style-schema.json` | Properties + `TransitionPropertyToken` oneOf |
-| `scripts/style_schema_json.py` | `FORCE_MANUAL_PROPERTY_KEYS`, merge manual on bootstrap |
+| `scripts/style-schema.json` | **Manifest** - properties, tokens, origins, manual symbol lists |
+| `scripts/transition_property_bindings.py` | Origin logic, cpp scan (**to be removed**; no new config here) |
+| `scripts/style_schema_json.py` | Bootstrap merge; reads `x-force-manual-property-keys` from manifest |
 | `scripts/style-catalog.json` | Key catalog (must stay in sync) |
 | `src/render/react/core/style/transition-property.ts` | Generated token -> lv_conf map |
 | `src/render/react/core/style/pipe/trans.ts` | Legacy transition id map (runtime) |
@@ -29,23 +53,21 @@ See also: [Transition property tokens with `origin: none`](Transition-Property-O
 
 ## Origin rules
 
-For each `TransitionPropertyToken` with symbol `S`, collect schema **property keys** whose `x-lv-style-prop` list contains `S`:
+For each `TransitionPropertyToken` with symbol `S`, collect schema **property keys** whose `x-lv-style-prop` list contains `S`, pick **alias** (`token` if among those keys, else first sorted key), then:
 
-| Situation | Origin |
+| Condition | Origin |
 |---|---|
-| 0 keys | `none` |
-| >1 keys match symbol | `component` |
-| 1 key, matched property `x-lv-style-prop`.length > 1 | `component` (multi-slot: `background-opacity`, `opacity`, `transform`) |
-| 1 key, alias in `COMPONENT_PROPERTY_KEYS` (`align`, `transition`) | `component` (virtual comp wire, not StyleManager) |
-| 1 key, alias = token, property lists one symbol | `direct` |
-| 1 key, alias != token, property lists one symbol | `fallback` |
+| no matching property key | `none` |
+| matched property `(x-lv-style-prop + x-lv-style-prop-manual).length > 1` | `component` |
+| alias = token | `direct` |
+| alias != token | `fallback` |
 
 **Removed:** `TRANSITION_PROPERTY_COMPONENT_ALIASES`, `TRANSITION_PROPERTY_STYLE_AUTO_ALIASES`, `TRANSITION_PROPERTY_STYLE_POSSIBLE_ALIASES`, `TRANSITION_PROPERTY_CUSTOM_ALIASES`.
 
-**Codegen behavior:**
+**Codegen behavior (interim, until scripts removed):**
 
-- `style_property_lv_style_prop_lists()` reads **manual** `x-lv-style-prop` from `x-manual: true` properties.
-- `apply_style_property_lv_style_props()` **skips** `x-manual` keys (does not overwrite hand-written lists).
+- `apply_style_property_lv_style_props()` merges **`x-lv-style-prop-manual`** into **`x-lv-style-prop`** when present; does not change **`x-manual`**.
+- `x-manual: true` properties: regen skips overwriting hand-written **`x-lv-style-prop`** (manifest-only keys: `align`, `transition`, etc.).
 - Style scanner includes `src/render/native/core/style/**/*.cpp` (e.g. `font/font.cpp`) so `font-size` -> `LV_STYLE_TEXT_FONT` works.
 
 ---
@@ -56,8 +78,8 @@ Some transition tokens map to **virtual** lvgljs surfaces: not a flat StyleManag
 
 | Author key | Author API | Transition bridge | Mechanism |
 |---|---|---|---|
-| `align` | React prop `align` -> `lv_obj_align` | token `align` | `COMPONENT_PROPERTY_KEYS` |
-| `transition` | `trans.ts` tuple -> `setTransition` | token `transition` | `COMPONENT_PROPERTY_KEYS` |
+| `align` | React prop `align` -> `lv_obj_align` | token `align` | manifest: repeat `LV_STYLE_ALIGN` |
+| `transition` | `trans.ts` tuple -> `setTransition` | token `transition` | manifest: repeat `LV_STYLE_TRANSITION` |
 | `transform` | CSS string -> batch keys in `trans.ts` | tokens `translate-x`, `transform-scale`, ... | **manual multi-slot** on `transform` (Batch 4) |
 | `transform-origin` | Image only -> `img-origin` / pivot | (no lv_style token) | pivot tokens stay unmatched |
 
@@ -73,11 +95,11 @@ Catalog entry (`style-catalog.json`): `transform` uses `internalWire: "batch tra
 |---|---|
 | **auto** | Wired (`style.cpp` + pipe); scanner fills `x-lv-style-prop` |
 | **manual-direct** | New `x-manual` property, same name as token, one symbol |
-| **manual-multi-slot** | Property `x-lv-style-prop` lists **>1 distinct** LVGL symbols; **`x-manual: true`** |
-| **virtual-comp** | `COMPONENT_PROPERTY_KEYS` (single symbol OK) |
+| **manual-multi-slot** | Property **`x-lv-style-prop`** length > 1 (via **`x-lv-style-prop-manual`** on pipe keys, or hand-written list on `x-manual` keys) |
+| **manifest-repeat** | Repeat symbol in `x-lv-style-prop` so length > 1 (virtual comp keys: `align`, `transition`) |
 | **keep-none** | Unmatched legacy / non-`lv_style_prop_t` |
 
-**Important:** `manual-multi-slot` on a property that is today auto-scanned requires **`x-manual: true`**, or regen drops extra symbols.
+**Important:** On auto-scanned pipe keys, add extra symbols via **`x-lv-style-prop-manual`**, not by toggling **`x-manual`**. Manifest-only keys (`align`, `transition`, `background-grad`, ?) keep **`x-manual: true`** and hand-written **`x-lv-style-prop`**.
 
 ---
 
@@ -95,10 +117,10 @@ Catalog entry (`style-catalog.json`): `transform` uses `internalWire: "batch tra
 | `img-recolor` | fallback | `recolor` | auto |
 | `img-recolor-opacity` | fallback | `recolor-opacity` | auto |
 | `animate-time` | fallback | `style-transition-time` | auto |
-| `align` | component | `align` | virtual-comp |
-| `transition` | component | `transition` | virtual-comp |
-| `background-opacity` | component | `background-opacity` | manual multi-slot (`BG_OPA` + `BG_IMG_OPA`) |
-| `background-image-opacity` | component | `background-opacity` | same multi-slot key |
+| `align` | component | `align` | manifest-repeat |
+| `transition` | component | `transition` | manifest-repeat |
+| `background-opacity` | component | `background-opacity` | manual multi-slot (`BG_OPA` + `BG_IMG_OPA`) - **pending manifest** (`x-lv-style-prop-manual`) |
+| `background-image-opacity` | component | `background-opacity` | same multi-slot key - **pending** |
 | `opacity` | component | `opacity` | auto multi-slot today (`OPA` + `IMG_OPA`) |
 | `img-opacity` | component | `opacity` | same (not fallback - fix older docs) |
 | `background-main-stop` | direct | `background-main-stop` | manual-direct |
@@ -109,7 +131,7 @@ Catalog entry (`style-catalog.json`): `transform` uses `internalWire: "batch tra
 | `boder-post` | fallback | `border-post` | manual (LVGL token typo != author key) |
 | `font-size` | direct | `font-size` | auto via font.cpp scan + pipe |
 
-`FORCE_MANUAL_PROPERTY_KEYS` (current): `align`, `background-grad`, `background-grad-stop`, `background-main-stop`, `background-opacity`, `background-recolor`, `background-recolor-opacity`, `border-post`, `transition`.
+`x-force-manual-property-keys`: `align`, `background-grad`, `background-grad-stop`, `background-main-stop`, `background-recolor`, `background-recolor-opacity`, `border-post`, `transition`.
 
 ---
 
@@ -123,7 +145,7 @@ Clear all **matched** `origin: "none"` tokens (**19** in schema today). After co
 |---|---|---|---|---|
 | `background-image-opacity` | component | `background-opacity` | **done** | (see above) |
 | `background-opacity` | component | `background-opacity` | **done** | |
-| `line-opacity` | component | `opacity` | pending | extend `opacity` + `LV_STYLE_LINE_OPA`, **`x-manual: true`** |
+| `line-opacity` | component | `opacity` | pending | extend `opacity` via **`x-lv-style-prop-manual`**: + `LV_STYLE_LINE_OPA` |
 | `text-opacity` | component | `opacity` | pending | + `LV_STYLE_TEXT_OPA` |
 | `color-filter-opacity` | component | `opacity` | pending | + `LV_STYLE_COLOR_FILTER_OPA` |
 
@@ -133,15 +155,15 @@ Target `opacity.x-lv-style-prop`: `OPA`, `IMG_OPA`, `LINE_OPA`, `TEXT_OPA`, `COL
 
 | Token | Origin | Alias | Schema change |
 |---|---|---|---|
-| `background-image` | component | `background-image` | Manual **`x-lv-style-prop`** on existing `background-image` (post.ts today has **no** symbol list). Need **length > 1** - e.g. `BG_IMG_SRC` + `BG_IMG_TILED` so image + tiled tokens share one virtual key |
-| `background-image-tiled` | component | `background-image` | same multi-slot (remove from Batch 3 manual-direct) |
+| `background-image` | direct | `background-image` | Manual **`x-lv-style-prop-manual`**: `BG_IMG_SRC` only (post.ts; not style.cpp scan) |
+| `background-image-tiled` | direct | `background-image-tiled` | **manual-direct** boolean (`LV_STYLE_BG_IMG_TILED`); not grouped on `background-image` |
 | `arc-image` | component | `arc-image` | Manual list on `arc-image`; second symbol TBD if only `ARC_IMG_SRC` exists today |
 
-**Open decision:** group `background-image-tiled` under `background-image` (Batch 2) vs separate manual-direct (Batch 3). Prefer **Batch 2 grouping** for consistency with opacity family.
+**Note:** `background-image-tiled` is a bool slot - separate property, not a component of `background-image`.
 
 ### Batch 3 - manual-direct (schema-only, no pipe)
 
-One symbol, token name = property name, `x-manual: true`, catalog + `FORCE_MANUAL_PROPERTY_KEYS`.
+One symbol, token name = property name, `x-manual: true`, catalog + manifest list if needed.
 
 | Token | Property key | LVGL symbol |
 |---|---|---|
@@ -164,20 +186,19 @@ Extend existing **`transform`** property (CSS shorthand, `x-internalWire: "batch
 
 ```json
 "transform": {
-  "x-manual": true,
-  "x-lv-style-prop": [
+  "x-manual": false,
+  "x-lv-style-prop-manual": [
     "LV_STYLE_TRANSFORM_WIDTH",
     "LV_STYLE_TRANSFORM_HEIGHT",
     "LV_STYLE_TRANSLATE_X",
     "LV_STYLE_TRANSLATE_Y",
     "LV_STYLE_TRANSFORM_ZOOM",
     "LV_STYLE_TRANSFORM_ANGLE"
-  ],
-  "x-lv-style-prop-source": "manual"
+  ]
 }
 ```
 
-Add `transform` to `FORCE_MANUAL_PROPERTY_KEYS`.
+Bootstrap preserves **`x-lv-style-prop-manual`** on pipe keys; do not set **`x-manual: true`** for transform.
 
 | Transition token | Origin | Alias | style.cpp batch key (author path) |
 |---|---|---|---|
@@ -241,20 +262,20 @@ Audit of this document vs schema/code (fix or decide):
 | **Matched `none` count** | Plan said ~20; schema has **19** matched + 4 unmatched | Fixed counts |
 | **`background-image-tiled` duplication** | Listed in Batch 3 and logically belongs with `background-image` | Move to Batch 2; drop from Batch 3 |
 | **Batch 2 second symbol** | `background-image` property has **no** `x-lv-style-prop` today | Must hand-write manual list; pick symbols explicitly |
-| **`arc-image` second symbol** | Only `LV_STYLE_ARC_IMG_SRC` obvious | May need `COMPONENT_PROPERTY_KEYS` entry if one symbol only |
+| **`arc-image` second symbol** | Only `LV_STYLE_ARC_IMG_SRC` obvious | Repeat symbol in manifest or add a second related symbol |
 | **Line dash tokens** | Batch 3 direct vs `line-width` multi-slot | Decide before implement; not wired in cpp either way |
 | **Recolor tokens** | Separate manual keys -> **fallback**, not grouped on `background-opacity` | Intentional (author keys `background-recolor*`) |
 | **Transform Image fork** | `transform-scale` token = style slot; Image runtime may use `img-scale` | Document in `transform` property description only |
 | **`transform-origin`** | Author key exists; no transition token | Out of scope for token mapping |
-| **Origin rule order** | Multi-slot and `COMPONENT_PROPERTY_KEYS` both yield component before direct/fallback | Matches `transition_property_bindings.py` |
+| **Origin rule order** | Four conditions: none, then `(x-lv-style-prop + x-lv-style-prop-manual).length > 1`, then alias = token, else fallback | Matches `transition_property_bindings.py` |
 
 ---
 
 ## Pitfalls
 
 - **`direct` requires token name = property key**; `boder-post` -> `border-post` is **fallback**.
-- Component = **`x-lv-style-prop`.length > 1** on the matched property, not repeating the same symbol.
-- Manual properties need **`x-manual: true`** or codegen strips `x-lv-style-prop`.
+- Component = matched property **`(x-lv-style-prop + x-lv-style-prop-manual).length > 1`** (condition 2).
+- Manual multi-slot on pipe keys: use **`x-lv-style-prop-manual`** in manifest; do not change **`x-manual`**.
 - Virtual keys (`transform`, `align`) still need transition symbols listed for token mapping; shorthand alone is not enough.
 
 ---
@@ -270,9 +291,9 @@ Audit of this document vs schema/code (fix or decide):
 
 ## Checklist
 
-- [x] Batch 1 partial - `background-opacity` / `background-image-opacity`
+- [ ] Batch 1 partial - `background-opacity` / `background-image-opacity` (manifest `x-lv-style-prop-manual`)
 - [ ] Batch 1 - extend `opacity` (line/text/color-filter opa)
-- [ ] Batch 4 - virtual `transform` multi-slot (+ `FORCE_MANUAL`)
+- [ ] Batch 4 - virtual `transform` multi-slot (+ manifest manual list)
 - [ ] Batch 2 - `background-image` (+ `background-image-tiled`), `arc-image`
 - [ ] Batch 3 - 8 manual-direct properties (after Batch 2 fold)
 - [ ] Regen + `gen:all:check` green
