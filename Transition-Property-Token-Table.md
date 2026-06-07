@@ -21,9 +21,9 @@ yarn run gen:all
 | Slot symbols | Combined manifest symbol lists on alias |
 | Source | `properties[alias].x-lv-style-prop-source` (`style.cpp`, `post.ts`, `trans.ts`, `manual`) |
 
-**Matched tokens:** 80 | **Origins:** direct 51, component 15, fallback 14 | **Manual alias yes:** 17
+**Matched tokens:** 80 | **Auto alias:** 63 | **Manual alias:** 17 | **Origins:** direct 51, component 15, fallback 14
 
-## Matched tokens
+## Matched tokens (all)
 
 | # | Token | LV symbol | Origin | Alias | Manual | Slots (n) | Slot symbols | Source |
 |---:|---|---|---|---|---|---:|---|---|
@@ -108,6 +108,28 @@ yarn run gen:all
 | 79 | `transform-scale` | `TRANSFORM_ZOOM` | component | `transform` | no | 6 | TRANSLATE_X, TRANSLATE_Y, TRANSFORM_ZOOM, TRANSFORM_ANGLE, TRANSFORM_WIDTH, ... (+1) | trans.ts |
 | 80 | `transform-rotate` | `TRANSFORM_ANGLE` | component | `transform` | no | 6 | TRANSLATE_X, TRANSLATE_Y, TRANSFORM_ZOOM, TRANSFORM_ANGLE, TRANSFORM_WIDTH, ... (+1) | trans.ts |
 
+## Manual alias tokens (`x-manual: yes`, duplicated from matched table)
+
+| # | Token | LV symbol | Origin | Alias | Manual | Slots (n) | Slot symbols | Source |
+|---:|---|---|---|---|---|---:|---|---|
+| 1 | `align` | `ALIGN` | component | `align` | yes | 2 | ALIGN, ALIGN | manual |
+| 2 | `base-dir` | `BASE_DIR` | direct | `base-dir` | yes | 1 | BASE_DIR | manual |
+| 3 | `clip-corner` | `CLIP_CORNER` | direct | `clip-corner` | yes | 1 | CLIP_CORNER | manual |
+| 4 | `background-main-stop` | `BG_MAIN_STOP` | direct | `background-main-stop` | yes | 1 | BG_MAIN_STOP | manual |
+| 5 | `background-grad-stop` | `BG_GRAD_STOP` | direct | `background-grad-stop` | yes | 1 | BG_GRAD_STOP | manual |
+| 6 | `background-grad` | `BG_GRAD` | direct | `background-grad` | yes | 1 | BG_GRAD | manual |
+| 7 | `background-dither-mode` | `BG_DITHER_MODE` | direct | `background-dither-mode` | yes | 1 | BG_DITHER_MODE | manual |
+| 8 | `background-image-recolor` | `BG_IMG_RECOLOR` | fallback | `background-recolor` | yes | 1 | BG_IMG_RECOLOR | manual |
+| 9 | `background-image-recolor-opacity` | `BG_IMG_RECOLOR_OPA` | fallback | `background-recolor-opacity` | yes | 1 | BG_IMG_RECOLOR_OPA | manual |
+| 10 | `background-image-tiled` | `BG_IMG_TILED` | fallback | `background-tiled` | yes | 1 | BG_IMG_TILED | manual |
+| 11 | `boder-post` | `BORDER_POST` | fallback | `border-post` | yes | 1 | BORDER_POST | manual |
+| 12 | `line-dash-width` | `LINE_DASH_WIDTH` | direct | `line-dash-width` | yes | 1 | LINE_DASH_WIDTH | manual |
+| 13 | `line-dash-gap` | `LINE_DASH_GAP` | direct | `line-dash-gap` | yes | 1 | LINE_DASH_GAP | manual |
+| 14 | `color-filter-dsc` | `COLOR_FILTER_DSC` | direct | `color-filter-dsc` | yes | 1 | COLOR_FILTER_DSC | manual |
+| 15 | `animate-speed` | `ANIM_SPEED` | direct | `animate-speed` | yes | 1 | ANIM_SPEED | manual |
+| 16 | `transition` | `TRANSITION` | component | `transition` | yes | 2 | TRANSITION, TRANSITION | manual |
+| 17 | `blend-mode` | `BLEND_MODE` | direct | `blend-mode` | yes | 1 | BLEND_MODE | manual |
+
 ## Unmatched legacy tokens (intentional `none`)
 
 | Token | Notes |
@@ -120,6 +142,7 @@ yarn run gen:all
 ## Notes
 
 - **Fallback recolor pairs** (LVGL `*-image-*` token, short author key): `img-recolor` -> `recolor`, `img-recolor-opacity` -> `recolor-opacity`; background mirror: `background-image-recolor` -> `background-recolor`, `background-image-recolor-opacity` -> `background-recolor-opacity`. Same pattern: `background-image-tiled` -> `background-tiled`.
+- **Manual alias tokens** table duplicates rows where `properties[alias].x-manual` is `yes` (schema-only / virtual keys).
 - **Manual yes** on a **component** row: virtual comp keys (`align`, `transition`) with hand-written `x-lv-style-prop`.
 - **Manual no** on **component** rows: multi-slot keys with `x-lv-style-prop-manual` extras (`opacity`, `background-opacity`) or auto-scanned virtual keys (`transform`).
 - **Manual no** on **direct** rows with `x-lv-style-prop-source: post.ts`: `background-image`, `arc-image` (post.ts -> comp.setXxx -> lv_style_set_*).
