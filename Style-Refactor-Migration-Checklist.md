@@ -9,17 +9,15 @@ Phases are additive until [Batch-only native API](#batch-only-native-api). See [
 | # | ID | Title | Focus | Status |
 |---|-----|-------|-------|--------|
 | 1 | `style-prerequisites` | [Style prerequisites](#style-prerequisites) | Manifest, codegen, `LV_STYLE_CSS_*` extend, CI gate | Done |
-| 2 | `style-ts-batch-api` | [TypeScript batch API](#typescript-batch-api) | `prop.ts` batch API (not pipe migration) | Done |
-| 3 | `style-cpp-batch-bridge` | [C++ batch bridge](#c-batch-bridge) | C++ batch bridge + payload `nativeSetStyle` | Done |
-| 4 | `style-native-pipes` | [Native pipe migration](#native-pipe-migration) | Native-route pipe batch migration | Not started |
-| 5 | `style-handler-pipes` | [Handler pipe migration](#handler-pipe-migration) | Handler-route pipes -> `Process*Prop` / batch | Not started |
-| 6 | `style-transition-property-improve` | [Transition-property improvements](#transition-property-improvements) | **`trans.ts`**: side channel, transform batch, timing wire, smoke | Partial |
-| 7 | `style-batch-only` | [Batch-only native API](#batch-only-native-api) | Drop string dispatch and Symbol side channels | Partial |
-| 8 | `style-optional-cleanup` | [Optional cleanup](#optional-cleanup) | Optional shrink/cleanup | Not started |
+| 2 | `style-batch-bridge` | [Batch bridge](#batch-bridge) | `prop.ts` batch API + C++ batch in `style.cpp` + payload `nativeSetStyle` | Done |
+| 3 | `style-native-pipes` | [Native pipe migration](#native-pipe-migration) | Native-route pipe batch migration | Not started |
+| 4 | `style-handler-pipes` | [Handler pipe migration](#handler-pipe-migration) | Handler-route pipes -> `Process*Prop` / batch | Not started |
+| 5 | `style-transition-property-improve` | [Transition-property improvements](#transition-property-improvements) | **`trans.ts`**: side channel, transform batch, timing wire, smoke | Partial |
+| 6 | `style-batch-only` | [Batch-only native API](#batch-only-native-api) | Drop string dispatch and Symbol side channels | Partial |
+| 7 | `style-optional-cleanup` | [Optional cleanup](#optional-cleanup) | Optional shrink/cleanup | Not started |
 
 - [Style prerequisites](#style-prerequisites)
-- [TypeScript batch API](#typescript-batch-api)
-- [C++ batch bridge](#c-batch-bridge)
+- [Batch bridge](#batch-bridge)
 - [Native pipe migration](#native-pipe-migration)
 - [Handler pipe migration](#handler-pipe-migration)
 - [Transition-property improvements](#transition-property-improvements)
@@ -44,20 +42,22 @@ Phases are additive until [Batch-only native API](#batch-only-native-api). See [
 ---
 
 
-## TypeScript batch API
-- [x] `src/render/react/core/style/prop.ts` - `STYLE_PROP_TRANSITION`, `StylePipelineFn`, value types, `StyleAppendProp*`, all `Process*Prop`, `CompactStylePropBatch`
+## Batch bridge
+
+**Done.** TypeScript batch API and C++ dispatch + payload `nativeSetStyle` wiring complete. **No pipe E2E in this phase** - batch is empty at runtime until [Native pipe migration](#native-pipe-migration). Batch code is in **`style.cpp` only** (no `style_batch.cpp`). **`style.hpp`** exports `NativeStyleInit` + `apply_style_props_batch`.
+
+### TypeScript (`prop.ts`, `index.ts`)
+
+- [x] `src/render/react/core/style/prop.ts` - `StylePipelineFn`, value types, `StyleAppendProp*`, all `Process*Prop`, `CompactStylePropBatch`
 - [x] `NormalizeCoord` in `util.ts`
+- [x] `index.ts` - `nativeSetStyle({ batch, transition?, old }, styleType, isInit)`
 - [x] `yarn run bundle` (API only; **no pipe E2E**)
 
 Handler keys in `STYLE_PROP` are codegen output from [Style prerequisites](#style-prerequisites); pipe wiring starts at [Native pipe migration](#native-pipe-migration).
 
----
+### C++ (`style.cpp`)
 
-
-## C++ batch bridge
-**Done.** C++ dispatch and payload `nativeSetStyle` wiring complete. **No pipe E2E in this phase** - batch is empty at runtime until [Native pipe migration](#native-pipe-migration). Batch code is in **`style.cpp` only** (no `style_batch.cpp`). **`style.hpp`** exports `NativeStyleInit` + `apply_style_props_batch`.
-
-### C++ native batch (`style.cpp`)
+#### Native batch
 
 | Function / symbol | Purpose |
 |----------|---------|
@@ -65,7 +65,7 @@ Handler keys in `STYLE_PROP` are codegen output from [Style prerequisites](#styl
 | `apply_style_props_batch` | Iterates `payload.batch`; `switch (parsed.tag)`: `Css` -> handler map; `Num`/`Color`/`Ptr` -> `lv_style_set_prop` |
 | `NativeStyleInit` | Populates `g_css_prop_handlers` once at bootstrap |
 
-### C++ CSS handlers
+#### CSS handlers
 
 - [x] `g_css_prop_handlers` (**9** `CompSet*` entries; transition excluded); dispatch when value has `css` key, not prop-id range
 - [x] Removed `lvgljs_is_lv_style_css_prop`, `lvgljs_lv_style_css_first` / `_last` from `lv_style_prop_extend`
@@ -73,10 +73,9 @@ Handler keys in `STYLE_PROP` are codegen output from [Style prerequisites](#styl
 - [x] Inlined dispatch (no `apply_css_handler`, `native_style_set_prop`, `css_prop_handler` template)
 - [x] Transition via `payload.transition` -> `setTransition` (not `LV_STYLE_CSS_TRANSITION` batch)
 
-### Wiring
+#### Wiring
 
-- [x] `comp.cpp` - legacy loop on `payload.styles`, then `apply_style_props_batch(payload.batch)`, then `payload.transition`
-- [x] `index.ts` - `payload = { batch, styles: result, transition? }`; `nativeSetStyle(payload, styleType, isInit)`
+- [x] `comp.cpp` - legacy loop on `payload.old`, then `apply_style_props_batch(payload.batch)`, then `payload.transition`
 - [x] `render_bootstrap.cpp` - `NativeStyleInit` after `lvgljs_style_css_prop_init` / `Native_lv_conf_Init`
 - [x] `ninja` succeeds
 
@@ -270,7 +269,7 @@ TS-only changes (`prop.ts`, pipes, gen) do not need native rebuild unless `lv_co
 
 ## File impact
 
-| File | After [C++ batch bridge](#c-batch-bridge) (hybrid) | After [Batch-only native API](#batch-only-native-api) |
+| File | After [Batch bridge](#batch-bridge) (hybrid) | After [Batch-only native API](#batch-only-native-api) |
 |------|---------------------|---------------|
 | `lv_style_prop.ts` | 72 `STYLE_PROP`, `TRANSITION_TYPO_HINTS`, `TRANSITION_PROP`, `PROP_VALUE_KIND` from codegen | unchanged |
 | `style_prop_helpers.ts` | **`ResolveTransitionProperties`**; + `ResolveTransitionTimingFunction` (planned) | unchanged |

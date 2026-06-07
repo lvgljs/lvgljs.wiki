@@ -37,7 +37,7 @@ Pages appear on GitHub at https://github.com/lvgljs/lvgljs/wiki
 
 ### VS Code / Cursor preview links
 
-VS Code and GitHub derive heading anchors from the heading text (lowercase, spaces to `-`, punctuation removed). Example: `## TypeScript batch API` -> `#typescript-batch-api`; link as `[TypeScript batch API](#typescript-batch-api)`.
+VS Code and GitHub derive heading anchors from the heading text (lowercase, spaces to `-`, punctuation removed). Example: `## Batch bridge` -> `#batch-bridge`; link as `[Batch bridge](#batch-bridge)`.
 
 Install [Markdown All in One](https://marketplace.visualstudio.com/items?itemName=yzhang.markdown-all-in-one) for editing shortcuts and TOC:
 
@@ -47,7 +47,7 @@ cursor --install-extension yzhang.markdown-all-in-one
 
 Preview with `Ctrl+Shift+V` (or `Ctrl+K V` to the side). In-page phase links then work without extra extensions.
 
-**Tradeoff:** if you rename a phase **Title**, update every `[Title](#...)` link to match the new slug. The **ID** column (`style-ts-batch-api`, etc.) stays stable for checklists and codegen; it is not used as the markdown anchor.
+**Tradeoff:** if you rename a phase **Title**, update every `[Title](#...)` link to match the new slug. The **ID** column (`style-batch-bridge`, etc.) stays stable for checklists and codegen; it is not used as the markdown anchor.
 
 ## Phase IDs and titles
 
