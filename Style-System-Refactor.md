@@ -6,7 +6,7 @@ Route **all** style properties through a numeric batch channel (`StylePropBatch`
 
 **Goal:** remove `StyleManager::styles` - **done** ([Batch-only native API](#batch-only-native-api)).
 
-**Goal:** replace the hand-maintained `transitionProperty` map in `trans.ts` with generated **`TRANSITION_PROP`** / **`ResolveTransitionProperties()`** - **done**. Remaining in-plan **`trans.ts`** scope: [Transition-property improvements](#transition-property-improvements) (smoke). Numeric timing wire is **out of plan** - see repo **`TODO.md`**.
+**Goal:** replace the hand-maintained `transitionProperty` map in `trans.ts` with generated **`TRANSITION_PROP`** / **`ResolveTransitionProperties()`** - **done** ([Transition-property improvements](#transition-property-improvements)). Numeric timing wire is **out of plan** - see repo **`TODO.md`**.
 
 Editing rules: [Home - Plan conventions](Home#plan-conventions) (no Changes section; no ghost references to removed items).
 
@@ -20,7 +20,7 @@ Editing rules: [Home - Plan conventions](Home#plan-conventions) (no Changes sect
 | 2 | `style-batch-bridge` | [Batch bridge](#batch-bridge) | `prop.ts` batch API + C++ batch in `style.cpp` + payload `nativeSetStyle` | Done |
 | 3 | `style-native-pipes` | [Native pipe migration](#native-pipe-migration) | Native-route pipes -> `Process*Prop` / batch | Done |
 | 4 | `style-handler-pipes` | [Handler pipe migration](#handler-pipe-migration) | Handler-route pipes -> `Process*Prop` / batch | Done |
-| 5 | `style-transition-property-improve` | [Transition-property improvements](#transition-property-improvements) | **`trans.ts`**: side channel, transform batch, resolver hints, smoke | Partial (smoke expansion optional; timing numeric wire **out of plan**) |
+| 5 | `style-transition-property-improve` | [Transition-property improvements](#transition-property-improvements) | **`trans.ts`**: side channel, transform batch, resolver hints, smoke | Done |
 | 6 | `style-batch-only` | [Batch-only native API](#batch-only-native-api) | Drop string dispatch and `payload.old` | Done |
 | 7 | `style-optional-cleanup` | [Optional cleanup](#optional-cleanup) | Typo-map shrink, [Per-component style applicability](#per-component-style-applicability-future) | Not started |
 
@@ -30,7 +30,7 @@ Phases are additive until [Batch-only native API](#batch-only-native-api).
 
 ## Current status
 
-**[Style prerequisites](#style-prerequisites)** through **[Batch-only native API](#batch-only-native-api)** are complete. All **16 / 16** pipes use **`Process*Prop`** / **`StyleAppendProp*`** from **`prop.ts`**. **`trans.ts`** hosts **`ResolveTransitionProperties`**, interim **`ResolveTransitionTimingFunction`**, **`result.transition`**, and batch transforms. C++ **`CompSetTransition`** forwards **`transition-delay`**. **Next (in plan):** optional smoke expansion; then [Optional cleanup](#optional-cleanup). **Out of plan:** numeric transition timing wire - repo root **`TODO.md`**.
+**[Style prerequisites](#style-prerequisites)** through **[Transition-property improvements](#transition-property-improvements)** are complete. All **16 / 16** pipes use **`Process*Prop`** / **`StyleAppendProp*`** from **`prop.ts`**. **`trans.ts`** hosts **`ResolveTransitionProperties`**, interim **`ResolveTransitionTimingFunction`**, **`result.transition`**, and batch transforms. C++ **`CompSetTransition`** forwards **`transition-delay`**. **Next (in plan):** [Optional cleanup](#optional-cleanup). **Out of plan:** numeric transition timing wire - repo root **`TODO.md`**.
 
 Verify from repo root:
 
@@ -411,7 +411,7 @@ First migration commit (`padding.ts`): verify non-empty `payload.batch` reaches 
 
 ## Transition-property improvements
 
-**ID:** `style-transition-property-improve`. **Status:** Partial (core migration + resolver hardening + user docs done; optional smoke expansion).
+**ID:** `style-transition-property-improve`. **Status:** Done (numeric timing wire deferred to repo **`TODO.md`**).
 
 **Scope:** all in-plan **`trans.ts`** work - `transition-property` side channel, transform CSS, handler transform keys (`img-transform`, `chart-zoom`), and resolver hardening. Separate from [Per-component style applicability](#per-component-style-applicability-future) (widget-type allowlists). **Not in this plan:** numeric **`transition-timing-function`** wire - tracked in repo **`TODO.md`**.
 
@@ -423,7 +423,7 @@ First migration commit (`padding.ts`): verify non-empty `payload.batch` reaches 
 | Batch bridge | `payload.transition` in `setStyle` -> `setTransition`; no batch handler for transition | Done |
 | Baseline runtime | **`ResolveTransitionProperties(style)`** + typo/unknown hints wired in **`trans.ts`** | Done |
 | **TransStyle migration** | Native transforms -> batch; handler keys -> batch; drop legacy string keys | Done |
-| Hardening | C++ delay, timing warn, append-all props, user docs, smoke | Partial (delay, interim timing warn, append-all + LVGL dedup, **`transition.md`**, **`test/style/transition/2-4`** done; optional button smoke) |
+| Hardening | C++ delay, timing warn, append-all props, user docs, smoke | Done |
 
 ### Transition side channel
 
@@ -595,9 +595,8 @@ Do **not** implement manifest/codegen numeric wire under [Transition-property im
 
 | Item | Detail | Status |
 |------|--------|--------|
-| Smoke | **`test/style/transition`**, **`test/style/transition/2-4`**: typo, unknown, mixed | Done |
+| Smoke | **`test/style/transition`**, **`test/style/transition/2-4`**, **`test/button/1`**, **`test/button/2`** | Done |
 | User docs | **`doc/style/transition.md`** | Done |
-| Optional smoke | **`test/button/*`** pressed transition | Not started |
 
 ### User docs plan hint (`doc/style/transition.md`)
 
@@ -740,7 +739,7 @@ A style key can be valid globally (in **`STYLE_PROP`** or **`TRANSITION_PROP`**)
 | After [Native pipe migration](#native-pipe-migration) | All native props via batch - **done** |
 | After [Handler pipe migration](#handler-pipe-migration) | Listed handler pipes on batch - **done** |
 | After [Batch-only native API](#batch-only-native-api) | No string dispatch; **`nativeSetStyle({ batch, transition? }, ...)`** - **done** |
-| After [Transition-property improvements](#transition-property-improvements) | Resolver, docs, smoke demos - **done** (optional button smoke); numeric timing wire in **`TODO.md`** - **not started** |
+| After [Transition-property improvements](#transition-property-improvements) | Resolver, docs, smoke demos (**`test/style/transition`**, **`2-4`**, **`test/button/1-2`**) - **done**; numeric timing wire in **`TODO.md`** - **not started** |
 | After [Optional cleanup](#optional-cleanup) | Typo-map shrink, applicability hints - **not started** |
 
 ---
