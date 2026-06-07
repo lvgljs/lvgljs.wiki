@@ -31,17 +31,17 @@ python scripts/normalize_markdown.py --root doc/wiki --check
 
 | # | ID | Title | Focus | Status |
 |---|-----|-------|-------|--------|
-| 1 | `schema-bootstrap` | [Bootstrap JSON Schema](#bootstrap-json-schema) | One-shot collect from code/docs into `scripts/style-schema.json` | Not started |
-| 2 | `schema-input-keys` | [User input key registry](#user-input-key-registry) | Collect keys users may write in `style={{ ... }}` | Not started |
-| 3 | `schema-pipe-types` | [TypeScript pipe extractor](#typescript-pipe-extractor) | Parse runtime keys, processors, enum maps in `pipe/*.ts` | Not started |
-| 4 | `schema-processor-map` | [Processor to JSON Schema mapping](#processor-to-json-schema-mapping) | Map `Process*` / normalizers to value types | Not started |
-| 5 | `schema-transform-map` | [Pipeline transform map](#pipeline-transform-map) | Document user key -> internal wire (catalog only) | Not started |
-| 6 | `schema-doc-miner` | [Markdown doc miner](#markdown-doc-miner) | Extract keys, enums, demos from `doc/style/` | Not started |
-| 7 | `schema-merge-check` | [Merge, drift report, and CI](#merge-drift-report-and-ci) | `--check` gate wired into `codegen.py` | Not started |
+| 1 | `schema-bootstrap` | [Bootstrap JSON Schema](#bootstrap-json-schema) | One-shot collect from code/docs into `scripts/style-schema.json` | Done |
+| 2 | `schema-input-keys` | [User input key registry](#user-input-key-registry) | Collect keys users may write in `style={{ ... }}` | Done |
+| 3 | `schema-pipe-types` | [TypeScript pipe extractor](#typescript-pipe-extractor) | Parse runtime keys, processors, enum maps in `pipe/*.ts` | Done |
+| 4 | `schema-processor-map` | [Processor to JSON Schema mapping](#processor-to-json-schema-mapping) | Map `Process*` / normalizers to value types | Done |
+| 5 | `schema-transform-map` | [Pipeline transform map](#pipeline-transform-map) | Document user key -> internal wire (catalog only) | Done |
+| 6 | `schema-doc-miner` | [Markdown doc miner](#markdown-doc-miner) | Extract keys, enums, demos from `doc/style/` | Done |
+| 7 | `schema-merge-check` | [Merge, drift report, and CI](#merge-drift-report-and-ci) | `--check` gate wired into `codegen.py` | Done |
 | 8 | `schema-agent-enrich` | [Agent-assisted enrichment](#agent-assisted-enrichment) | Descriptions, doc fixes, component parts | Not started |
-| 9 | `schema-fixture-miner` | [Fixture miner](#fixture-miner-optional) | Style literals and `x-demo` links from `test/` and `demo/` | Optional |
-| 10 | `schema-type-codegen` | [Generate `*StyleType` from schema](#generate-styletype-from-schema) | Emit TS unions from hand-maintained JSON Schema | Not started |
-| 11 | `schema-doc-codegen` | [Generate style docs from schema](#generate-style-docs-from-schema) | Emit `doc/style/*.md` from schema `description`, enums, `x-demo` | Not started |
+| 9 | `schema-fixture-miner` | [Fixture miner](#fixture-miner-optional) | Style literals and `x-demo` links from `test/` and `demo/` | Done |
+| 10 | `schema-type-codegen` | [Generate `*StyleType` from schema](#generate-styletype-from-schema) | Emit TS unions from hand-maintained JSON Schema | Done |
+| 11 | `schema-doc-codegen` | [Generate style docs from schema](#generate-style-docs-from-schema) | Emit `doc/style/*.md` from schema `description`, enums, `x-demo` | Done |
 
 ---
 
@@ -60,7 +60,7 @@ Today `*StyleType` is hand-written and often incomplete (e.g. `TransStyleType` m
 
 `StyleSheet.pipeline([...])` in `src/render/react/core/style/index.ts` runs transformers. `PostProcessStyle` in `post.ts` handles side-effect props (`background-image`, `arc-image`). `setStyle` accepts `StyleProps | StyleProps[]`.
 
-This plan adds **`scripts/style_schema_collect.py`** for bootstrap collection and (future) **`style_types_gen.py`** + **`style_doc_gen.py`** to emit TS types and `doc/style/` pages from the schema.
+This plan adds **`scripts/style_schema_collect.py`** for bootstrap collection, **`style_types_gen.py`** + **`style_doc_gen.py`** to emit TS types and `doc/style/` pages from the schema, and **`scripts/style-schema.json`** as the hand-maintained source of truth after bootstrap.
 
 ### Lifecycle
 
@@ -408,8 +408,8 @@ When scripts exist, `_run` executes them; until then `yarn gen:all` / `gen:all:c
 ```text
 scripts/
   style_schema_collect.py      # bootstrap collector (--bootstrap)
-  style_types_gen.py           # *StyleType codegen from schema (future)
-  style_doc_gen.py             # doc/style/*.md codegen from schema (future)
+  style_types_gen.py           # *StyleType codegen from schema
+  style_doc_gen.py             # doc/style/*.md codegen from schema
   style_schema_parsers.py      # TS/md/fixture parsers (optional split)
   style-schema.json            # hand-maintained JSON Schema (bootstrap draft, then manual)
   style-catalog.json             # index (keys, sources, transforms)
@@ -460,14 +460,14 @@ Grep `test/**` and `demo/**` for style object literals; attach as `x-examples` a
 
 ## Success criteria
 
-- [ ] Bootstrap produces initial `scripts/style-schema.json` covering all runtime user keys and enum/map sources
-- [ ] After manual schema edit, `style_types_gen.py` emits `*StyleType` / `StyleProps` that typecheck with `test/` and `demo/`
-- [ ] `style_doc_gen.py` emits `doc/style/*.md` whose documented keys match schema `properties` exactly
-- [ ] No internal middleware key in `scripts/style-schema.json` `properties`
-- [ ] Routine `yarn gen:all` does not overwrite hand-edited schema
-- [ ] `yarn gen:all:check` fails when generated TS or `doc/style/*.md` is stale vs schema
-- [ ] Schema supports `StyleProps | StyleProps[]` as used in `setStyle`
-- [ ] `scripts/style-catalog.json` `x-internalWire` documents non-passthrough user -> wire mappings
+- [x] Bootstrap produces initial `scripts/style-schema.json` covering all runtime user keys and enum/map sources
+- [x] After manual schema edit, `style_types_gen.py` emits `*StyleType` / `StyleProps` that typecheck with `test/` and `demo/`
+- [x] `style_doc_gen.py` emits `doc/style/*.md` whose documented keys match schema `properties` exactly
+- [x] No internal middleware key in `scripts/style-schema.json` `properties`
+- [x] Routine `yarn gen:all` does not overwrite hand-edited schema
+- [x] `yarn gen:all:check` fails when generated TS or `doc/style/*.md` is stale vs schema
+- [x] Schema supports `StyleProps | StyleProps[]` as used in `setStyle`
+- [x] `scripts/style-catalog.json` `x-internalWire` documents non-passthrough user -> wire mappings
 
 ---
 
