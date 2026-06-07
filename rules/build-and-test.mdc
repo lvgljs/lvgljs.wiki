@@ -1,0 +1,61 @@
+---
+description: How to regenerate codegen, verify, build, and run tests in lvgljs
+alwaysApply: true
+---
+
+# Build, verify, and test
+
+## Codegen and CI gate
+
+After editing source, manifest, pipes, `lv_conf`, or generated outputs:
+
+```powershell
+yarn run gen:all
+yarn run gen:all:check
+```
+
+| Command | Purpose |
+|---------|---------|
+| `yarn run gen:all` | Regenerate all codegen outputs (writes files) |
+| `yarn run gen:all:check` | CI gate: validators + `tsc --noEmit` + `normalize_markdown` (no writes) |
+| `yarn run typecheck` | TypeScript only (`tsc --noEmit`; also part of `gen:all:check`) |
+
+`gen:all:check` runs (via `scripts/codegen.py --check`): `lv_conf_gen`, `style_prop_validate`, `style_keys_validate`, `enum_alias_gen`, `style_migration_check`, `normalize_markdown`. Green `gen:all:check` is the main gate.
+
+## Build demos/tests before runtime tests
+
+Demo and test harness expect **bundled** JS (not raw JSX):
+
+```powershell
+yarn run build
+```
+
+Bundled output: `demo/**/index.js`, `test/**/index.js` (gitignored). If tests report missing bundled demos, run `yarn run build` first.
+
+## Native build (C++ / LVGL changes)
+
+Only needed when native code or `lv_conf` changes. TS-only pipe/gen edits do **not** require rebuild.
+
+```powershell
+& "${env:ProgramFiles}\Microsoft Visual Studio\2022\Community\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -SkipAutomaticLocation
+cd build/x64-pc-windows-msvc
+ninja
+.\build\x64-pc-windows-msvc\lvgljs.exe run .\demo\widgets\index.js
+```
+
+## Smoke areas (manual / demo)
+
+| Area | What to exercise |
+|------|------------------|
+| Coords | `width: auto`, `50%`, `left: 10` |
+| Flex | `display: flex`, justify/align |
+| Grid | template + cell |
+| Transition | `transition-property`, duration, delay, timing-function |
+| Scroll | overflow, snap, `scroll-dir` |
+| Image | opacity, `transform: scale()` |
+
+Transition smoke: `test/style/transition`, `test/style/transition/2-4`, `test/button/1`, `test/button/2`.
+
+## Docs punctuation
+
+After editing `doc/**/*.md`, run `yarn run gen:all` if `normalize_markdown` fails in check (ASCII `-` only, no em/en dashes).

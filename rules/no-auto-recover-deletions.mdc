@@ -1,0 +1,26 @@
+---
+description: Never restore or revert user deletions without explicit approval
+alwaysApply: true
+---
+
+# Do not auto-recover deletions or intentional edits
+
+If the user **deletes**, **renames**, or **changes** files or code on purpose, the agent must **not** automatically restore or revert that work.
+
+## Forbidden without explicit user approval
+
+- `git restore`, `git checkout -- <path>`, or equivalent undo of user edits
+- Re-creating deleted files because another script still imports them
+- Re-adding removed imports, config, or schema entries "to fix" errors
+- Assuming accidental deletion because CI, bootstrap, or imports fail
+
+## Required workflow
+
+1. Report the impact (what fails and why).
+2. **Ask** the user: wire out dependents, restore the file, or leave as-is?
+3. Implement only after they answer.
+
+## Examples
+
+- User deleted `scripts/style_schema_doc.py` ¡ª do **not** `git restore` it; ask whether to remove collector imports instead.
+- User removed a manual schema entry ¡ª do **not** re-inject it from git history; ask if they want it back or preserved via bootstrap logic.
