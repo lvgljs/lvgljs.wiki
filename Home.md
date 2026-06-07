@@ -10,6 +10,7 @@ Development plans, migration guides, and repeat tasks for the lvgljs project.
 | [Style Refactor Migration Checklist](Style-Refactor-Migration-Checklist) | Phase checkboxes (`style-*` IDs), verification commands, smoke matrix |
 | [Style Schema Collector Plan](Style-Schema-Collector-Plan) | Script + agent pipeline to build JSON Schema for valid CSS style keys/values from `doc/style/` and `src/render/react/` |
 | [Bridge & Component Alignment Plan](Bridge-&-Component-Alignment-Plan) | Keep TS bridge, React wrappers, and C++ `*_wrap.cpp` bindings in sync |
+| [Transition Property Mapping Plan](Transition-Property-Mapping-Plan) | List-based `x-lv-style-prop` rules for transition tokens; batches to clear `origin: none` |
 
 ## TODO
 
