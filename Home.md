@@ -10,6 +10,10 @@ Development plans, migration guides, and repeat tasks for the lvgljs project.
 | [Style Refactor Migration Checklist](Style-Refactor-Migration-Checklist) | Phase checkboxes (`style-*` IDs), verification commands, smoke matrix |
 | [Bridge & Component Alignment Plan](Bridge-&-Component-Alignment-Plan) | Keep TS bridge, React wrappers, and C++ `*_wrap.cpp` bindings in sync |
 
+## TODO
+
+Work **outside** active plans until explicitly pulled in: [TODO](TODO) (transition timing numeric wire, per-component style applicability, and other deferrals from [Style System Refactor](Style-System-Refactor)).
+
 ## Repeat tasks
 
 | Task | Trigger | Description |

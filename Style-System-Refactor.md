@@ -6,7 +6,7 @@ Route **all** style properties through a numeric batch channel (`StylePropBatch`
 
 **Goal:** remove `StyleManager::styles` - **done** ([Batch-only native API](#batch-only-native-api)).
 
-**Goal:** replace the hand-maintained `transitionProperty` map in `trans.ts` with generated **`TRANSITION_PROP`** / **`ResolveTransitionProperties()`** - **done** ([Transition-property improvements](#transition-property-improvements)). Numeric timing wire is **out of plan** - see repo **`TODO.md`**.
+**Goal:** replace the hand-maintained `transitionProperty` map in `trans.ts` with generated **`TRANSITION_PROP`** / **`ResolveTransitionProperties()`** - **done** ([Transition-property improvements](#transition-property-improvements)). Deferred work: [TODO](TODO).
 
 Editing rules: [Home - Plan conventions](Home#plan-conventions) (no Changes section; no ghost references to removed items).
 
@@ -22,7 +22,7 @@ Editing rules: [Home - Plan conventions](Home#plan-conventions) (no Changes sect
 | 4 | `style-handler-pipes` | [Handler pipe migration](#handler-pipe-migration) | Handler-route pipes -> `Process*Prop` / batch | Done |
 | 5 | `style-transition-property-improve` | [Transition-property improvements](#transition-property-improvements) | **`trans.ts`**: side channel, transform batch, resolver hints, smoke | Done |
 | 6 | `style-batch-only` | [Batch-only native API](#batch-only-native-api) | Drop string dispatch and `payload.old` | Done |
-| 7 | `style-optional-cleanup` | [Optional cleanup](#optional-cleanup) | Typo-map shrink, [Per-component style applicability](#per-component-style-applicability-future) | Not started |
+| 7 | `style-optional-cleanup` | [Optional cleanup](#optional-cleanup) | Grid/font pure batch, rename handlers, typo-map shrink, unknown-key warnings | Not started |
 
 Phases are additive until [Batch-only native API](#batch-only-native-api).
 
@@ -30,7 +30,7 @@ Phases are additive until [Batch-only native API](#batch-only-native-api).
 
 ## Current status
 
-**[Style prerequisites](#style-prerequisites)** through **[Transition-property improvements](#transition-property-improvements)** are complete. All **16 / 16** pipes use **`Process*Prop`** / **`StyleAppendProp*`** from **`prop.ts`**. **`trans.ts`** hosts **`ResolveTransitionProperties`**, interim **`ResolveTransitionTimingFunction`**, **`result.transition`**, and batch transforms. C++ **`CompSetTransition`** forwards **`transition-delay`**. **Next (in plan):** [Optional cleanup](#optional-cleanup). **Out of plan:** numeric transition timing wire - repo root **`TODO.md`**.
+**[Style prerequisites](#style-prerequisites)** through **[Transition-property improvements](#transition-property-improvements)** are complete. All **16 / 16** pipes use **`Process*Prop`** / **`StyleAppendProp*`** from **`prop.ts`**. **`trans.ts`** hosts **`ResolveTransitionProperties`**, interim **`ResolveTransitionTimingFunction`**, **`result.transition`**, and batch transforms. C++ **`CompSetTransition`** forwards **`transition-delay`**. **Next (in plan):** [Optional cleanup](#optional-cleanup). **Deferred:** [TODO](TODO) (numeric timing wire, per-component applicability).
 
 Verify from repo root:
 
@@ -61,7 +61,7 @@ python scripts/style_migration_check.py --handler
 | Bootstrap | `render_bootstrap.cpp`: `NativeStyleInit` after `lvgljs_style_css_prop_init` / `Native_lv_conf_Init` |
 | `index.ts` | `payload = { batch, transition? }`; `nativeSetStyle(payload, styleType, isInit)` |
 | `trans.ts` transition ids | **`ResolveTransitionProperties`** -> full **`LvStylePropId`** values; append-all valid tokens (LVGL dedupes at state change) |
-| `trans.ts` timing (interim) | Local **`ResolveTransitionTimingFunction`**; unknown name -> **`console.warn`** + **`linear`**; slot 3 **string** (numeric wire: **`TODO.md`**, out of plan) |
+| `trans.ts` timing (interim) | Local **`ResolveTransitionTimingFunction`**; unknown name -> **`console.warn`** + **`linear`**; slot 3 **string** (numeric wire: [TODO](TODO#transition-timing-functions-numeric-wire)) |
 | Dead `CompSet*` handlers | Removed from **`style.cpp`** (batch-only); 9 CSS composites + scroll/img/chart helpers remain |
 
 **CI gate:** `yarn run gen:all:check` (orchestrated by `scripts/codegen.py --check`) is green (codegen validators + `tsc --noEmit` + `normalize_markdown`).
@@ -90,7 +90,7 @@ CSS -> TS pipeline
 
 **`nativeSetStyle`:** fixed **3**-arg binding `(payload, styleType, isInit)`. **`StylePayload`** in **`lvgljs.d.ts`**: `{ batch, transition? }` only. No **`payload.old`**, no **`StyleManager::styles`**.
 
-**`payload.transition` wire (today):** `[count, props[], durationMs, timingFunc, delayMs]` - slot 3 is a **string** (`linear`, `ease-in`, ...). Numeric index deferred - repo **`TODO.md`** ([Transition timing functions](#transition-timing-functions)).
+**`payload.transition` wire (today):** `[count, props[], durationMs, timingFunc, delayMs]` - slot 3 is a **string** (`linear`, `ease-in`, ...). Numeric index deferred - [TODO](TODO#transition-timing-functions-numeric-wire) ([Transition timing functions](#transition-timing-functions)).
 
 **Apply order in `comp.cpp::setStyle`:** `apply_style_props_batch(payload.batch)`, then `setTransition` when `payload.transition` is an array. **`PostProcessStyle`** in `index.ts` runs after `nativeSetStyle` (async images unchanged).
 
@@ -325,7 +325,7 @@ Per batch entry, `switch (parsed.tag)`:
 | `IMG_TRANSFORM` | `CompSetImgTransform` |
 | `CHART_ZOOM` | `CompSetChartZoom` |
 
-Composite handlers (`CompSetScroll`, `CompSetGridLayout`, `CompSetImgTransform`, `CompSetChartZoom`) are file-scope in `style.cpp` and delegate to scroll/img/chart/position/display helpers. Unused per-prop **`CompSet*`** handlers were removed in [Batch-only native API](#batch-only-native-api).
+Composite handlers (`CompSetScroll`, `CompSetGridLayout`, `CompSetImgTransform`, `CompSetChartZoom`) are file-scope in `style.cpp` and delegate to smaller static helpers (e.g. `CompSetOverflow`, `CompSetImgScale`). Those helpers stay separate - **do not** inline or collapse them into the composites; only unused top-level **`CompSet*`** handlers were removed in [Batch-only native API](#batch-only-native-api).
 
 Transition uses `this->setTransition` in `BasicComponent::setStyle` (no `user_data` indirection).
 
@@ -411,9 +411,9 @@ First migration commit (`padding.ts`): verify non-empty `payload.batch` reaches 
 
 ## Transition-property improvements
 
-**ID:** `style-transition-property-improve`. **Status:** Done (numeric timing wire deferred to repo **`TODO.md`**).
+**ID:** `style-transition-property-improve`. **Status:** Done (deferred items in [TODO](TODO)).
 
-**Scope:** all in-plan **`trans.ts`** work - `transition-property` side channel, transform CSS, handler transform keys (`img-transform`, `chart-zoom`), and resolver hardening. Separate from [Per-component style applicability](#per-component-style-applicability-future) (widget-type allowlists). **Not in this plan:** numeric **`transition-timing-function`** wire - tracked in repo **`TODO.md`**.
+**Scope:** all in-plan **`trans.ts`** work - `transition-property` side channel, transform CSS, handler transform keys (`img-transform`, `chart-zoom`), and resolver hardening. Per-widget applicability and numeric **`transition-timing-function`** wire: [TODO](TODO).
 
 ### Phases
 
@@ -431,7 +431,7 @@ First migration commit (`padding.ts`): verify non-empty `payload.batch` reaches 
 |-------|-------|
 | TS staging | `result.transition` on shared **`StyleTransformResult`**; `index.ts` copies to **`payload.transition`** |
 | Wire field | `payload.transition` on `nativeSetStyle` arg 0 |
-| Value | `[count, props[], durationMs, timingFunc, delayMs]` - slot 3 **string** today; numeric index out of plan (**`TODO.md`**) |
+| Value | `[count, props[], durationMs, timingFunc, delayMs]` - slot 3 **string** today; numeric index in [TODO](TODO#transition-timing-functions-numeric-wire) |
 | C++ | `setStyle(ctx, payload, type, isinit)` -> `setTransition` when `payload.transition` is an array |
 
 Not routed through `LV_STYLE_CSS_TRANSITION` or the batch array. Manifest may still list `transition` under handler groups for codegen; **`trans.ts`** sets **`result.transition`** (done).
@@ -447,7 +447,7 @@ result.transition = [
   properties.length,
   properties,
   NormalizeTime(duration) ?? 0,
-  func, // interim string; numeric index -> TODO.md
+  func, // interim string; numeric index -> TODO
   NormalizeTime(delay) ?? 0,
 ];
 ```
@@ -536,7 +536,7 @@ export function TransStyle(style, result, compName) {
 | ptr | snap (no blend) | `background-image`, `text-font` |
 | meta | descriptor only | `transition` (id 102) - not a user token |
 
-Per-widget applicability for transition tokens is [Optional cleanup](#per-component-style-applicability-future).
+Per-widget applicability for transition tokens: [TODO](TODO#per-component-style-applicability).
 
 ### Transition token reference
 
@@ -564,7 +564,7 @@ Legacy hand map had **84** tokens (~61 via **`STYLE_PROP`**, ~10 typo hints, rem
 
 ### Transition timing functions
 
-**Out of plan scope.** Tracked in repo root **`TODO.md`** (manifest **`transition_timing_functions`** -> codegen -> numeric slot 3 in TS + C++).
+**Out of plan scope.** Tracked in [TODO](TODO#transition-timing-functions-numeric-wire) (manifest **`transition_timing_functions`** -> codegen -> numeric slot 3 in TS + C++).
 
 **Interim (in plan, done):** **`ResolveTransitionTimingFunction`** in **`trans.ts`** validates CSS names, warns, falls back to **`linear`**. Wire slot 3 remains a **string**; C++ uses `JS_ToCStringLen` + string map in **`CompSetTransition`**.
 
@@ -575,7 +575,7 @@ Legacy hand map had **84** tokens (~61 via **`STYLE_PROP`**, ~10 typo hints, rem
 | C++ `CompSetTransition` | string map lookup; unknown -> `linear` (silent) |
 | Duplicates | Same 7 names in `trans.ts`, `style.cpp`, `animate.cpp` |
 
-Do **not** implement manifest/codegen numeric wire under [Transition-property improvements](#transition-property-improvements); use **`TODO.md`** when scheduling that work.
+Do **not** implement manifest/codegen numeric wire under [Transition-property improvements](#transition-property-improvements); use [TODO](TODO#transition-timing-functions-numeric-wire) when scheduling that work.
 
 ### P0 - Runtime bug
 
@@ -600,7 +600,7 @@ Do **not** implement manifest/codegen numeric wire under [Transition-property im
 
 ### User docs plan hint (`doc/style/transition.md`)
 
-Draft user-facing guide landed in main repo **`doc/style/transition.md`**. Sync when numeric timing wire lands (**`TODO.md`**, not this plan).
+Draft user-facing guide landed in main repo **`doc/style/transition.md`**. Sync when numeric timing wire lands ([TODO](TODO#transition-timing-functions-numeric-wire)).
 
 **Sections**
 
@@ -646,7 +646,7 @@ Timing enum also includes `overshoot`, `bounce`, `step`.
 |------|-----------|
 | CSS **`transition-property: all`** | No LVGL equivalent |
 | Auto-infer props from style diff | Not pipe responsibility |
-| Per-widget applicability | [Per-component style applicability](#per-component-style-applicability-future) |
+| Per-widget applicability | [TODO](TODO#per-component-style-applicability) |
 | Style-object presence / **`indirectStyleKey`** | Removed - wrong model |
 
 ### Done when
@@ -656,16 +656,16 @@ Timing enum also includes `overshoot`, `bounce`, `step`.
 - **`doc/style/transition.md`** + resolver smoke demos **`test/style/transition/2-4`** - **done**
 - **`gen:all:check`** green - **done**
 
-Numeric timing wire (slot 3 index) is **not** a plan exit criterion - see **`TODO.md`**.
+Numeric timing wire (slot 3 index) is **not** a plan exit criterion - see [TODO](TODO#transition-timing-functions-numeric-wire).
 
 ### Suggested order
 
 1. ~~C++ delay fix~~ - done
 2. ~~Append-all props + drop-summary + interim timing warn~~ - done
 3. ~~User docs + transition smoke demos~~ - done
-4. [Optional cleanup](#optional-cleanup) (includes per-widget **`ResolveTransitionProperties(style, compName?)`** hints)
+4. [Optional cleanup](#optional-cleanup)
 
-Numeric transition timing functions: repo **`TODO.md`** (out of plan).
+Deferred: [TODO](TODO).
 
 
 ## Batch-only native API
@@ -684,22 +684,8 @@ Numeric transition timing functions: repo **`TODO.md`** (out of plan).
 
 
 ## Optional cleanup
-Inline small handlers, grid/font pure batch, rename `CompSetTextOverFLow`, drop `CompSetFontSize1`, shrink typo-hint maps, dev warning for unknown style keys, [Per-component style applicability](#per-component-style-applicability-future). All **`trans.ts`** work: [Transition-property improvements](#transition-property-improvements).
 
-### Per-component style applicability (future)
-
-**Status:** Not started. **Separate from** [Transition-property improvements](#transition-property-improvements) typo/unknown hints.
-
-A style key can be valid globally (in **`STYLE_PROP`** or **`TRANSITION_PROP`**) but not meaningful on a given widget type (e.g. `arc-color` on `Button`, `flex-flow` on plain `Image`, `chart-zoom` on `Text`). Today the pipeline accepts all keys; LVGL may ignore them with no dev feedback. **`StyleSheet.transform(style, compName)`** already receives **`compName`** and passes it to pipes; hint helpers do not use it yet.
-
-| Approach | Status |
-|----------|--------|
-| Typo hints (inline in **`ResolveTransitionProperties`**) | Done |
-| Unknown transition token (inline in **`ResolveTransitionProperties`**) | Done |
-| "Key missing on this style object" / `indirectStyleKey` / `HintTransitionPropNotInStyle` | Removed - wrong model |
-| Per-widget applicability (`HintInapplicableStyleKey`, `HintInapplicableTransitionProp`; optional **`ResolveTransitionProperties(style, compName?)`**) | Future |
-
-**Target (sketch):** manifest per-component allowlists; codegen **`COMPONENT_STYLE_KEYS`** / **`COMPONENT_TRANSITION_TOKENS`**; helpers return hint strings (callers print); **`ResolveTransitionProperties(style, compName)`** when transition hints need component context. Audit from LVGL part usage, pipe routing, and [Bridge & Component Alignment Plan](Bridge-&-Component-Alignment-Plan). Dev hints only until validated on real widgets.
+Grid/font pure batch, rename `CompSetTextOverFLow`, drop `CompSetFontSize1`, shrink typo-hint maps, dev warning for unknown style keys. All **`trans.ts`** work: [Transition-property improvements](#transition-property-improvements) - **done**. Per-component applicability: [TODO](TODO#per-component-style-applicability).
 
 ### Pipe migration gates
 
@@ -723,11 +709,12 @@ A style key can be valid globally (in **`STYLE_PROP`** or **`TRANSITION_PROP`**)
 | **font-size-1** | Drop in [Handler pipe migration](#handler-pipe-migration); single `ProcessCssProp(..., STYLE_PROP["font-size"], ...)` |
 | **Batch transport** | **TS:** pipes append to shared **`result.batch`**. **Native:** `nativeSetStyle({ batch, transition? }, styleType, isInit)`. **C++:** `apply_style_props_batch` then `setTransition` |
 | **Batch dispatch** | By value tag (`css` / `num` / `color` / `ptr`), not prop-id range |
-| **Transition transport** | **TS:** `result.transition`; **`index.ts`** -> **`payload.transition`**. **C++:** `setTransition` when array. Slot 3 **string** (interim); numeric index **`TODO.md`** |
+| **Transition transport** | **TS:** `result.transition`; **`index.ts`** -> **`payload.transition`**. **C++:** `setTransition` when array. Slot 3 **string** (interim); numeric index [TODO](TODO#transition-timing-functions-numeric-wire) |
 | **Pipe migration** | All pipes on **`result.batch`**; **`style_migration_check.py`** green |
 | **Batch file layout** | Single TU: **`style.cpp`** (batch dispatch + 9 CSS handler composites); no `style_batch.cpp`, no **`StyleManager::styles`** |
-| **transition-property ids** | **`TRANSITION_PROP`** + **`ResolveTransitionProperties(style)`** -> **`{ properties, hints }`**; append-all valid ids (LVGL dedupes); interim timing validate in **`trans.ts`**. Per-widget applicability: [future](#per-component-style-applicability-future) |
-| **transition-timing-function** | User CSS stays string; interim validate in **`trans.ts`**. Numeric wire + codegen: **`TODO.md`** (out of plan) |
+| **CSS composite helpers** | Composites delegate to small static helpers in the same file; keep them as named functions (no inline/collapse cleanup) |
+| **transition-property ids** | **`TRANSITION_PROP`** + **`ResolveTransitionProperties(style)`** -> **`{ properties, hints }`**; append-all valid ids (LVGL dedupes); interim timing validate in **`trans.ts`**. Per-widget applicability: [TODO](TODO#per-component-style-applicability) |
+| **transition-timing-function** | User CSS stays string; interim validate in **`trans.ts`**. Numeric wire + codegen: [TODO](TODO#transition-timing-functions-numeric-wire) |
 
 ---
 
@@ -739,8 +726,8 @@ A style key can be valid globally (in **`STYLE_PROP`** or **`TRANSITION_PROP`**)
 | After [Native pipe migration](#native-pipe-migration) | All native props via batch - **done** |
 | After [Handler pipe migration](#handler-pipe-migration) | Listed handler pipes on batch - **done** |
 | After [Batch-only native API](#batch-only-native-api) | No string dispatch; **`nativeSetStyle({ batch, transition? }, ...)`** - **done** |
-| After [Transition-property improvements](#transition-property-improvements) | Resolver, docs, smoke demos (**`test/style/transition`**, **`2-4`**, **`test/button/1-2`**) - **done**; numeric timing wire in **`TODO.md`** - **not started** |
-| After [Optional cleanup](#optional-cleanup) | Typo-map shrink, applicability hints - **not started** |
+| After [Transition-property improvements](#transition-property-improvements) | Resolver, docs, smoke demos (**`test/style/transition`**, **`2-4`**, **`test/button/1-2`**) - **done**; deferred items in [TODO](TODO) |
+| After [Optional cleanup](#optional-cleanup) | Grid/font pure batch, handler renames, typo-map shrink, unknown-key warnings - **not started** |
 
 ---
 

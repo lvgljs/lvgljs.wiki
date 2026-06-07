@@ -219,15 +219,8 @@ Replace `ProcessPx` / `ProcessPxOrPercent` -> `ProcessCoordProp(batch, STYLE_PRO
 
 
 ## Optional cleanup
-Inline small handlers, grid/font pure batch, rename `CompSetTextOverFLow`, drop `CompSetFontSize1`, shrink typo-hint maps, [Per-component style applicability](Style-System-Refactor#per-component-style-applicability-future). All **`trans.ts`** work: [Transition-property improvements](Style-System-Refactor#transition-property-improvements).
 
-### Per-component style applicability (future)
-
-- [ ] Manifest + codegen: applicable style/transition keys per **`compName`**
-- [ ] **`HintInapplicableStyleKey`**, **`HintInapplicableTransitionProp`** (separate from typo / unknown hints)
-- [ ] Wire into **`StyleSheet.transform`** and **`ResolveTransitionProperties(style, compName)`**
-
-See [Style System Refactor - Per-component style applicability](Style-System-Refactor#per-component-style-applicability-future).
+Grid/font pure batch, rename `CompSetTextOverFLow`, drop `CompSetFontSize1`, shrink typo-hint maps, dev warning for unknown style keys. All **`trans.ts`** work: [Transition-property improvements](Style-System-Refactor#transition-property-improvements) - **done**. Per-component applicability: [TODO](TODO#per-component-style-applicability).
 
 ---
 
