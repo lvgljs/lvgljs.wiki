@@ -6,7 +6,7 @@ Route **all** style properties through a numeric batch channel (`StylePropBatch`
 
 **Goal:** remove `StyleManager::styles` - **done** ([Batch-only native API](#batch-only-native-api)).
 
-**Goal:** replace the hand-maintained `transitionProperty` map in `trans.ts` with generated **`TRANSITION_PROP`** / **`ResolveTransitionProperties()`** - **done**. Remaining **`trans.ts`** scope: [Transition-property improvements](#transition-property-improvements) (numeric timing wire, smoke, docs).
+**Goal:** replace the hand-maintained `transitionProperty` map in `trans.ts` with generated **`TRANSITION_PROP`** / **`ResolveTransitionProperties()`** - **done**. Remaining in-plan **`trans.ts`** scope: [Transition-property improvements](#transition-property-improvements) (smoke). Numeric timing wire is **out of plan** - see repo **`TODO.md`**.
 
 Editing rules: [Home - Plan conventions](Home#plan-conventions) (no Changes section; no ghost references to removed items).
 
@@ -20,7 +20,7 @@ Editing rules: [Home - Plan conventions](Home#plan-conventions) (no Changes sect
 | 2 | `style-batch-bridge` | [Batch bridge](#batch-bridge) | `prop.ts` batch API + C++ batch in `style.cpp` + payload `nativeSetStyle` | Done |
 | 3 | `style-native-pipes` | [Native pipe migration](#native-pipe-migration) | Native-route pipes -> `Process*Prop` / batch | Done |
 | 4 | `style-handler-pipes` | [Handler pipe migration](#handler-pipe-migration) | Handler-route pipes -> `Process*Prop` / batch | Done |
-| 5 | `style-transition-property-improve` | [Transition-property improvements](#transition-property-improvements) | **`trans.ts`**: side channel, transform batch, timing wire, smoke | Partial (P2 timing index, smoke/docs pending) |
+| 5 | `style-transition-property-improve` | [Transition-property improvements](#transition-property-improvements) | **`trans.ts`**: side channel, transform batch, resolver hints, smoke | Partial (smoke expansion optional; timing numeric wire **out of plan**) |
 | 6 | `style-batch-only` | [Batch-only native API](#batch-only-native-api) | Drop string dispatch and `payload.old` | Done |
 | 7 | `style-optional-cleanup` | [Optional cleanup](#optional-cleanup) | Typo-map shrink, [Per-component style applicability](#per-component-style-applicability-future) | Not started |
 
@@ -30,7 +30,7 @@ Phases are additive until [Batch-only native API](#batch-only-native-api).
 
 ## Current status
 
-**[Style prerequisites](#style-prerequisites)** through **[Batch-only native API](#batch-only-native-api)** are complete. All **16 / 16** pipes use **`Process*Prop`** / **`StyleAppendProp*`** from **`prop.ts`**. **`trans.ts`** hosts **`ResolveTransitionProperties`**, interim **`ResolveTransitionTimingFunction`**, **`result.transition`**, and batch transforms. C++ **`CompSetTransition`** forwards **`transition-delay`**. **Next:** [Transition-property improvements](#transition-property-improvements) - numeric timing wire (P2), smoke + **`transition.md`**; then [Optional cleanup](#optional-cleanup).
+**[Style prerequisites](#style-prerequisites)** through **[Batch-only native API](#batch-only-native-api)** are complete. All **16 / 16** pipes use **`Process*Prop`** / **`StyleAppendProp*`** from **`prop.ts`**. **`trans.ts`** hosts **`ResolveTransitionProperties`**, interim **`ResolveTransitionTimingFunction`**, **`result.transition`**, and batch transforms. C++ **`CompSetTransition`** forwards **`transition-delay`**. **Next (in plan):** optional smoke expansion; then [Optional cleanup](#optional-cleanup). **Out of plan:** numeric transition timing wire - repo root **`TODO.md`**.
 
 Verify from repo root:
 
@@ -61,7 +61,7 @@ python scripts/style_migration_check.py --handler
 | Bootstrap | `render_bootstrap.cpp`: `NativeStyleInit` after `lvgljs_style_css_prop_init` / `Native_lv_conf_Init` |
 | `index.ts` | `payload = { batch, transition? }`; `nativeSetStyle(payload, styleType, isInit)` |
 | `trans.ts` transition ids | **`ResolveTransitionProperties`** -> full **`LvStylePropId`** values; append-all valid tokens (LVGL dedupes at state change) |
-| `trans.ts` timing (interim) | Local **`ResolveTransitionTimingFunction`**; unknown name -> **`console.warn`** + **`linear`**; slot 3 still **string** until P2 |
+| `trans.ts` timing (interim) | Local **`ResolveTransitionTimingFunction`**; unknown name -> **`console.warn`** + **`linear`**; slot 3 **string** (numeric wire: **`TODO.md`**, out of plan) |
 | Dead `CompSet*` handlers | Removed from **`style.cpp`** (batch-only); 9 CSS composites + scroll/img/chart helpers remain |
 
 **CI gate:** `yarn run gen:all:check` (orchestrated by `scripts/codegen.py --check`) is green (codegen validators + `tsc --noEmit` + `normalize_markdown`).
@@ -90,7 +90,7 @@ CSS -> TS pipeline
 
 **`nativeSetStyle`:** fixed **3**-arg binding `(payload, styleType, isInit)`. **`StylePayload`** in **`lvgljs.d.ts`**: `{ batch, transition? }` only. No **`payload.old`**, no **`StyleManager::styles`**.
 
-**`payload.transition` wire (today):** `[count, props[], durationMs, timingFunc, delayMs]` - slot 3 is still a **string** (`linear`, `ease-in`, ...); target is numeric index ([Transition timing functions](#transition-timing-functions)).
+**`payload.transition` wire (today):** `[count, props[], durationMs, timingFunc, delayMs]` - slot 3 is a **string** (`linear`, `ease-in`, ...). Numeric index deferred - repo **`TODO.md`** ([Transition timing functions](#transition-timing-functions)).
 
 **Apply order in `comp.cpp::setStyle`:** `apply_style_props_batch(payload.batch)`, then `setTransition` when `payload.transition` is an array. **`PostProcessStyle`** in `index.ts` runs after `nativeSetStyle` (async images unchanged).
 
@@ -411,9 +411,9 @@ First migration commit (`padding.ts`): verify non-empty `payload.batch` reaches 
 
 ## Transition-property improvements
 
-**ID:** `style-transition-property-improve`. **Status:** Partial (core migration + resolver hardening done; P2 timing index, smoke/docs pending).
+**ID:** `style-transition-property-improve`. **Status:** Partial (core migration + resolver hardening + user docs done; optional smoke expansion).
 
-**Scope:** all **`trans.ts`** work - `transition-property` side channel, transform CSS, handler transform keys (`img-transform`, `chart-zoom`), and resolver hardening. Separate from [Per-component style applicability](#per-component-style-applicability-future) (widget-type allowlists).
+**Scope:** all in-plan **`trans.ts`** work - `transition-property` side channel, transform CSS, handler transform keys (`img-transform`, `chart-zoom`), and resolver hardening. Separate from [Per-component style applicability](#per-component-style-applicability-future) (widget-type allowlists). **Not in this plan:** numeric **`transition-timing-function`** wire - tracked in repo **`TODO.md`**.
 
 ### Phases
 
@@ -423,7 +423,7 @@ First migration commit (`padding.ts`): verify non-empty `payload.batch` reaches 
 | Batch bridge | `payload.transition` in `setStyle` -> `setTransition`; no batch handler for transition | Done |
 | Baseline runtime | **`ResolveTransitionProperties(style)`** + typo/unknown hints wired in **`trans.ts`** | Done |
 | **TransStyle migration** | Native transforms -> batch; handler keys -> batch; drop legacy string keys | Done |
-| Hardening | C++ delay, timing warn, append-all props, timing wire, smoke | Partial (delay, interim timing warn, append-all + LVGL dedup done; numeric wire + smoke pending) |
+| Hardening | C++ delay, timing warn, append-all props, user docs, smoke | Partial (delay, interim timing warn, append-all + LVGL dedup, **`transition.md`**, **`test/style/transition/2-4`** done; optional button smoke) |
 
 ### Transition side channel
 
@@ -431,7 +431,7 @@ First migration commit (`padding.ts`): verify non-empty `payload.batch` reaches 
 |-------|-------|
 | TS staging | `result.transition` on shared **`StyleTransformResult`**; `index.ts` copies to **`payload.transition`** |
 | Wire field | `payload.transition` on `nativeSetStyle` arg 0 |
-| Value | `[count, props[], durationMs, timingFunc, delayMs]` - slot 3 **string** today; target numeric index ([Transition timing functions](#transition-timing-functions)) |
+| Value | `[count, props[], durationMs, timingFunc, delayMs]` - slot 3 **string** today; numeric index out of plan (**`TODO.md`**) |
 | C++ | `setStyle(ctx, payload, type, isinit)` -> `setTransition` when `payload.transition` is an array |
 
 Not routed through `LV_STYLE_CSS_TRANSITION` or the batch array. Manifest may still list `transition` under handler groups for codegen; **`trans.ts`** sets **`result.transition`** (done).
@@ -447,7 +447,7 @@ result.transition = [
   properties.length,
   properties,
   NormalizeTime(duration) ?? 0,
-  func, // target: ResolveTransitionTimingFunction(...) index
+  func, // interim string; numeric index -> TODO.md
   NormalizeTime(delay) ?? 0,
 ];
 ```
@@ -536,139 +536,13 @@ export function TransStyle(style, result, compName) {
 | ptr | snap (no blend) | `background-image`, `text-font` |
 | meta | descriptor only | `transition` (id 102) - not a user token |
 
-**Not yet in manifest:** **`transition_unsupported`** after ptr/snap audit; per-widget applicability is [Optional cleanup](#per-component-style-applicability-future).
+Per-widget applicability for transition tokens is [Optional cleanup](#per-component-style-applicability-future).
 
-### TRANSITION_PROP token audit
+### Transition token reference
 
-<!-- transition-prop-audit:begin -->
-Per-token analysis for **`transition-property`**. Registry: **`TRANSITION_PROP`** (106 tokens). C++ `setTransition` accepts any id; LVGL `trans_anim_cb` defines interpolate behavior. **Verdict** is lvgljs guidance, not a runtime block.
+**`TRANSITION_PROP`** (106 tokens) is the spelling registry. C++ **`setTransition`** accepts any listed id; LVGL **`trans_anim_cb`** defines whether animation is smooth (color/num), stepped (enum), snap (ptr), or ineffective (handler virtual ids such as **`scroll`**, **`display`**, **`chart-zoom`**).
 
-Regenerate: `python scripts/transition_prop_audit_gen.py` after manifest/codegen changes.
-
-**Verdict legend:** **Yes** - good for state transitions; **Yes*** - interpolate, check widget/part; **Caution** - part/layout/enum-step; **Snap** - ptr; **Weak** - transition_only; **Misleading** - widget anim timing; **No** - handler virtual id.
-
-| Verdict | Count |
-|---------|------:|
-| Yes | 30 |
-| Yes* | 20 |
-| Caution | 13 |
-| Snap | 4 |
-| Weak | 14 |
-| Misleading | 2 |
-| No | 23 |
-| **Total** | **106** |
-
-Planned: manifest **`transition_unsupported`** + dev hints from this audit.
-
-| Token | LV symbol | Source | Route | Pipe | LVGL interp | Typical widgets | Verdict | Notes |
-|-------|-----------|--------|-------|------|-------------|-----------------|---------|-------|
-| `align` | `LV_STYLE_ALIGN` | transition_only | native | - | num-lerp | object align API (not CSS) | **Caution** | transition_only; object align, no CSS style key. |
-| `align-content` | `LV_STYLE_FLEX_TRACK_PLACE` | STYLE_PROP | native | flex.ts | num-lerp | flex container (display:flex) | **Caution** | Enum/num on style; layout refr. Needs flex context. |
-| `align-items` | `LV_STYLE_FLEX_CROSS_PLACE` | STYLE_PROP | native | flex.ts | num-lerp | flex container (display:flex) | **Caution** | Enum/num on style; layout refr. Needs flex context. |
-| `animate-speed` | `LV_STYLE_ANIM_SPEED` | transition_only | native | - | num-lerp | Label scroll (rare) | **Misleading** | Not transition-duration. Widget-internal anim timing; num-lerp only if states differ. |
-| `arc-color` | `LV_STYLE_ARC_COLOR` | STYLE_PROP | native | arc.ts | color-mix | Arc, Slider, Switch, ProgressBar, ... | **Yes** | Common pressed/hover transitions. |
-| `arc-image` | `LV_STYLE_ARC_IMG_SRC` | transition_only | post | post.ts | ptr-snap | Arc, Slider, Switch, ProgressBar, ... | **Snap** | Ptr prop: LVGL snaps at end, no blend. Images often from post.ts async. |
-| `arc-opacity` | `LV_STYLE_ARC_OPA` | STYLE_PROP | native | opacity.ts | num-lerp | Arc, Slider, Switch, ProgressBar, ... | **Yes** | Common pressed/hover transitions. |
-| `arc-rounded` | `LV_STYLE_ARC_ROUNDED` | STYLE_PROP | native | arc.ts | num-lerp | Arc, Slider, Switch, ProgressBar, ... | **Caution** | Arc part only; ignored on widgets without arc part. |
-| `arc-width` | `LV_STYLE_ARC_WIDTH` | STYLE_PROP | native | arc.ts | num-lerp | Arc, Slider, Switch, ProgressBar, ... | **Caution** | Arc part only; ignored on widgets without arc part. |
-| `background-color` | `LV_STYLE_BG_COLOR` | STYLE_PROP | native | background.ts | color-mix | most widgets | **Yes** | Common pressed/hover transitions. |
-| `background-dither-mode` | `LV_STYLE_BG_DITHER_MODE` | transition_only | native | - | num-lerp | most widgets | **Weak** | transition_only alias; no STYLE_PROP pipe. Works if native value differs per state. |
-| `background-grad` | `LV_STYLE_BG_GRAD` | transition_only | native | - | ptr-snap | most widgets | **Snap** | Ptr prop: LVGL snaps at end, no blend. Images often from post.ts async. |
-| `background-grad-color` | `LV_STYLE_BG_GRAD_COLOR` | STYLE_PROP | native | background.ts | color-mix | most widgets | **Yes** | Common pressed/hover transitions. |
-| `background-grad-color-dir` | `LV_STYLE_BG_GRAD_DIR` | STYLE_PROP | native | background.ts | num-lerp | most widgets | **Yes*** | Numeric interpolate; verify widget/part applies prop. |
-| `background-grad-stop` | `LV_STYLE_BG_GRAD_STOP` | transition_only | native | - | num-lerp | most widgets | **Weak** | transition_only alias; no STYLE_PROP pipe. Works if native value differs per state. |
-| `background-image` | `LV_STYLE_BG_IMG_SRC` | transition_only | post | post.ts | ptr-snap | most widgets | **Snap** | Ptr prop: LVGL snaps at end, no blend. Images often from post.ts async. |
-| `background-image-opacity` | `LV_STYLE_BG_IMG_OPA` | transition_only | native | - | num-lerp | most widgets | **Weak** | transition_only alias; no STYLE_PROP pipe. Works if native value differs per state. |
-| `background-image-recolor` | `LV_STYLE_BG_IMG_RECOLOR` | transition_only | native | - | num-lerp | most widgets | **Weak** | transition_only alias; no STYLE_PROP pipe. Works if native value differs per state. |
-| `background-image-recolor-opacity` | `LV_STYLE_BG_IMG_RECOLOR_OPA` | transition_only | native | - | num-lerp | most widgets | **Weak** | transition_only alias; no STYLE_PROP pipe. Works if native value differs per state. |
-| `background-image-tiled` | `LV_STYLE_BG_IMG_TILED` | transition_only | native | - | num-lerp | most widgets | **Weak** | transition_only alias; no STYLE_PROP pipe. Works if native value differs per state. |
-| `background-main-stop` | `LV_STYLE_BG_MAIN_STOP` | transition_only | native | - | num-lerp | most widgets | **Weak** | transition_only alias; no STYLE_PROP pipe. Works if native value differs per state. |
-| `background-opacity` | `LV_STYLE_BG_OPA` | STYLE_PROP | native | opacity.ts | num-lerp | most widgets | **Yes** | Common pressed/hover transitions. |
-| `base-dir` | `LV_STYLE_BASE_DIR` | transition_only | native | - | num-lerp | most widgets | **Weak** | transition_only alias; no STYLE_PROP pipe. Works if native value differs per state. |
-| `blend-mode` | `LV_STYLE_BLEND_MODE` | transition_only | native | - | enum-step | most widgets | **Caution** | LVGL steps at 50%, no smooth blend. |
-| `border-color` | `LV_STYLE_BORDER_COLOR` | STYLE_PROP | native | border.ts | color-mix | most widgets | **Yes** | Common pressed/hover transitions. |
-| `border-opacity` | `LV_STYLE_BORDER_OPA` | STYLE_PROP | native | opacity.ts | num-lerp | most widgets | **Yes** | Common pressed/hover transitions. |
-| `border-post` | `LV_STYLE_BORDER_POST` | STYLE_PROP | native | border.ts | enum-step | most widgets | **Caution** | LVGL steps at 50%, no smooth blend. |
-| `border-radius` | `LV_STYLE_RADIUS` | STYLE_PROP | native | border.ts | num-lerp | most widgets | **Yes** | Smooth numeric interpolate; may trigger layout/ext-draw refresh. |
-| `border-side` | `LV_STYLE_BORDER_SIDE` | STYLE_PROP | native | border.ts | enum-step | most widgets | **Caution** | LVGL steps at 50%, no smooth blend. |
-| `border-width` | `LV_STYLE_BORDER_WIDTH` | STYLE_PROP | native | border.ts | num-lerp | most widgets | **Yes** | Smooth numeric interpolate; may trigger layout/ext-draw refresh. |
-| `chart-scaleX` | `LV_STYLE_CSS_CHART_ZOOM` | STYLE_PROP | handler (legacy alias) | trans.ts | handler-id | Chart | **No** | Virtual handler prop id; CompSet* mutates lv_obj, not lv_style. LVGL transition reads style - no meaningful interpolate. |
-| `chart-scaleY` | `LV_STYLE_CSS_CHART_ZOOM` | STYLE_PROP | handler (legacy alias) | trans.ts | handler-id | Chart | **No** | Virtual handler prop id; CompSet* mutates lv_obj, not lv_style. LVGL transition reads style - no meaningful interpolate. |
-| `chart-zoom` | `LV_STYLE_CSS_CHART_ZOOM` | transition_only | handler | - | handler-id | Chart | **No** | Virtual handler prop id; CompSet* mutates lv_obj, not lv_style. LVGL transition reads style - no meaningful interpolate. |
-| `clip-corner` | `LV_STYLE_CLIP_CORNER` | transition_only | native | - | num-lerp | most widgets | **Weak** | transition_only alias; no STYLE_PROP pipe. Works if native value differs per state. |
-| `color-filter-dsc` | `LV_STYLE_COLOR_FILTER_DSC` | transition_only | native | - | ptr-snap | most widgets | **Snap** | Ptr prop: LVGL snaps at end, no blend. Images often from post.ts async. |
-| `color-filter-opacity` | `LV_STYLE_COLOR_FILTER_OPA` | transition_only | native | - | num-lerp | most widgets | **Weak** | transition_only alias; no STYLE_PROP pipe. Works if native value differs per state. |
-| `column-spacing` | `LV_STYLE_PAD_COLUMN` | STYLE_PROP | native | pos.ts | num-lerp | most widgets | **Yes*** | Numeric interpolate; verify widget/part applies prop. |
-| `display` | `LV_STYLE_CSS_DISPLAY` | STYLE_PROP | handler (legacy alias) | display.ts | handler-id | flex container (display:flex) | **No** | Virtual handler prop id; CompSet* mutates lv_obj, not lv_style. LVGL transition reads style - no meaningful interpolate. |
-| `flex-flow` | `LV_STYLE_FLEX_FLOW` | STYLE_PROP | native | flex.ts | num-lerp | flex container (display:flex) | **Caution** | Enum/num on style; layout refr. Needs flex context. |
-| `flex-grow` | `LV_STYLE_FLEX_GROW` | STYLE_PROP | native | flex.ts | num-lerp | flex container (display:flex) | **Caution** | Enum/num on style; layout refr. Needs flex context. |
-| `font-size` | `LV_STYLE_CSS_FONT_SIZE` | STYLE_PROP | handler (legacy alias) | text.ts | handler-id | Text, Textarea, ... | **No** | Virtual handler prop id; CompSet* mutates lv_obj, not lv_style. LVGL transition reads style - no meaningful interpolate. |
-| `grid-align` | `LV_STYLE_CSS_GRID_LAYOUT` | STYLE_PROP | handler (legacy alias) | grid.ts | handler-id | grid container / grid child | **No** | Virtual handler prop id; CompSet* mutates lv_obj, not lv_style. LVGL transition reads style - no meaningful interpolate. |
-| `grid-cell` | `LV_STYLE_CSS_GRID_CELL` | transition_only | handler | - | handler-id | grid container / grid child | **No** | Virtual handler prop id; CompSet* mutates lv_obj, not lv_style. LVGL transition reads style - no meaningful interpolate. |
-| `grid-child` | `LV_STYLE_CSS_GRID_CELL` | STYLE_PROP | handler (legacy alias) | grid.ts | handler-id | grid container / grid child | **No** | Virtual handler prop id; CompSet* mutates lv_obj, not lv_style. LVGL transition reads style - no meaningful interpolate. |
-| `grid-layout` | `LV_STYLE_CSS_GRID_LAYOUT` | transition_only | handler | - | handler-id | grid container / grid child | **No** | Virtual handler prop id; CompSet* mutates lv_obj, not lv_style. LVGL transition reads style - no meaningful interpolate. |
-| `grid-template` | `LV_STYLE_CSS_GRID_LAYOUT` | STYLE_PROP | handler (legacy alias) | grid.ts | handler-id | grid container / grid child | **No** | Virtual handler prop id; CompSet* mutates lv_obj, not lv_style. LVGL transition reads style - no meaningful interpolate. |
-| `height` | `LV_STYLE_HEIGHT` | STYLE_PROP | native | pos.ts | num-lerp | most widgets | **Yes** | Smooth numeric interpolate; may trigger layout/ext-draw refresh. |
-| `img-opacity` | `LV_STYLE_IMG_OPA` | STYLE_PROP | native | opacity.ts | num-lerp | Image | **Yes** | Common pressed/hover transitions. |
-| `img-origin` | `LV_STYLE_CSS_IMG_TRANSFORM` | STYLE_PROP | handler (legacy alias) | trans.ts | handler-id | Image | **No** | Virtual handler prop id; CompSet* mutates lv_obj, not lv_style. LVGL transition reads style - no meaningful interpolate. |
-| `img-rotate` | `LV_STYLE_CSS_IMG_TRANSFORM` | STYLE_PROP | handler (legacy alias) | trans.ts | handler-id | Image | **No** | Virtual handler prop id; CompSet* mutates lv_obj, not lv_style. LVGL transition reads style - no meaningful interpolate. |
-| `img-scale` | `LV_STYLE_CSS_IMG_TRANSFORM` | STYLE_PROP | handler (legacy alias) | trans.ts | handler-id | Image | **No** | Virtual handler prop id; CompSet* mutates lv_obj, not lv_style. LVGL transition reads style - no meaningful interpolate. |
-| `img-transform` | `LV_STYLE_CSS_IMG_TRANSFORM` | transition_only | handler | - | handler-id | Image | **No** | Virtual handler prop id; CompSet* mutates lv_obj, not lv_style. LVGL transition reads style - no meaningful interpolate. |
-| `justify-content` | `LV_STYLE_FLEX_MAIN_PLACE` | STYLE_PROP | native | flex.ts | num-lerp | flex container (display:flex) | **Caution** | Enum/num on style; layout refr. Needs flex context. |
-| `left` | `LV_STYLE_X` | STYLE_PROP | native | pos.ts | num-lerp | most widgets | **Yes*** | Numeric interpolate; verify widget/part applies prop. |
-| `letter-spacing` | `LV_STYLE_TEXT_LETTER_SPACE` | STYLE_PROP | native | text.ts | num-lerp | Text, Textarea, ... | **Yes*** | Numeric interpolate; verify widget/part applies prop. |
-| `line-color` | `LV_STYLE_LINE_COLOR` | STYLE_PROP | native | line.ts | color-mix | Line | **Yes** | Common pressed/hover transitions. |
-| `line-dash-gap` | `LV_STYLE_LINE_DASH_GAP` | transition_only | native | - | num-lerp | Line | **Weak** | transition_only alias; no STYLE_PROP pipe. Works if native value differs per state. |
-| `line-dash-width` | `LV_STYLE_LINE_DASH_WIDTH` | transition_only | native | - | num-lerp | Line | **Weak** | transition_only alias; no STYLE_PROP pipe. Works if native value differs per state. |
-| `line-opacity` | `LV_STYLE_LINE_OPA` | transition_only | native | - | num-lerp | Line | **Weak** | transition_only alias; no STYLE_PROP pipe. Works if native value differs per state. |
-| `line-rounded` | `LV_STYLE_LINE_ROUNDED` | STYLE_PROP | native | line.ts | num-lerp | Line | **Caution** | Line widget part only. |
-| `line-spacing` | `LV_STYLE_TEXT_LINE_SPACE` | STYLE_PROP | native | text.ts | num-lerp | Text, Textarea, ... | **Yes*** | Numeric interpolate; verify widget/part applies prop. |
-| `line-width` | `LV_STYLE_LINE_WIDTH` | STYLE_PROP | native | line.ts | num-lerp | Line | **Caution** | Line widget part only. |
-| `max-height` | `LV_STYLE_MAX_HEIGHT` | STYLE_PROP | native | pos.ts | num-lerp | most widgets | **Yes*** | Numeric interpolate; verify widget/part applies prop. |
-| `max-width` | `LV_STYLE_MAX_WIDTH` | STYLE_PROP | native | pos.ts | num-lerp | most widgets | **Yes*** | Numeric interpolate; verify widget/part applies prop. |
-| `min-height` | `LV_STYLE_MIN_HEIGHT` | STYLE_PROP | native | pos.ts | num-lerp | most widgets | **Yes*** | Numeric interpolate; verify widget/part applies prop. |
-| `min-width` | `LV_STYLE_MIN_WIDTH` | STYLE_PROP | native | pos.ts | num-lerp | most widgets | **Yes*** | Numeric interpolate; verify widget/part applies prop. |
-| `opacity` | `LV_STYLE_OPA` | STYLE_PROP | native | opacity.ts | num-lerp | most widgets | **Yes** | Common pressed/hover transitions. |
-| `outline-color` | `LV_STYLE_OUTLINE_COLOR` | STYLE_PROP | native | outline.ts | color-mix | most widgets | **Yes** | Common pressed/hover transitions. |
-| `outline-opacity` | `LV_STYLE_OUTLINE_OPA` | STYLE_PROP | native | opacity.ts | num-lerp | most widgets | **Yes** | Common pressed/hover transitions. |
-| `outline-padding` | `LV_STYLE_OUTLINE_PAD` | STYLE_PROP | native | outline.ts | num-lerp | most widgets | **Yes*** | Numeric interpolate; verify widget/part applies prop. |
-| `outline-width` | `LV_STYLE_OUTLINE_WIDTH` | STYLE_PROP | native | outline.ts | num-lerp | most widgets | **Yes*** | Numeric interpolate; verify widget/part applies prop. |
-| `overflow` | `LV_STYLE_CSS_SCROLL` | STYLE_PROP | handler (legacy alias) | scroll.ts | handler-id | scrollable widgets | **No** | Virtual handler prop id; CompSet* mutates lv_obj, not lv_style. LVGL transition reads style - no meaningful interpolate. |
-| `overflow-scrolling` | `LV_STYLE_CSS_SCROLL` | STYLE_PROP | handler (legacy alias) | scroll.ts | handler-id | scrollable widgets | **No** | Virtual handler prop id; CompSet* mutates lv_obj, not lv_style. LVGL transition reads style - no meaningful interpolate. |
-| `padding-bottom` | `LV_STYLE_PAD_BOTTOM` | STYLE_PROP | native | padding.ts | num-lerp | most widgets | **Yes** | Smooth numeric interpolate; may trigger layout/ext-draw refresh. |
-| `padding-left` | `LV_STYLE_PAD_LEFT` | STYLE_PROP | native | padding.ts | num-lerp | most widgets | **Yes** | Smooth numeric interpolate; may trigger layout/ext-draw refresh. |
-| `padding-right` | `LV_STYLE_PAD_RIGHT` | STYLE_PROP | native | padding.ts | num-lerp | most widgets | **Yes** | Smooth numeric interpolate; may trigger layout/ext-draw refresh. |
-| `padding-top` | `LV_STYLE_PAD_TOP` | STYLE_PROP | native | padding.ts | num-lerp | most widgets | **Yes** | Smooth numeric interpolate; may trigger layout/ext-draw refresh. |
-| `position` | `LV_STYLE_CSS_POSITION` | STYLE_PROP | handler (legacy alias) | pos.ts | handler-id | most widgets | **No** | Virtual handler prop id; CompSet* mutates lv_obj, not lv_style. LVGL transition reads style - no meaningful interpolate. |
-| `recolor` | `LV_STYLE_IMG_RECOLOR` | STYLE_PROP | native | text.ts | color-mix | Image | **Yes** | Common pressed/hover transitions. |
-| `recolor-opacity` | `LV_STYLE_IMG_RECOLOR_OPA` | STYLE_PROP | native | opacity.ts | num-lerp | Image | **Yes** | Common pressed/hover transitions. |
-| `rotate` | `LV_STYLE_TRANSFORM_ANGLE` | STYLE_PROP | native | trans.ts | num-lerp | most widgets | **Yes** | Smooth numeric interpolate; may trigger layout/ext-draw refresh. |
-| `row-spacing` | `LV_STYLE_PAD_ROW` | STYLE_PROP | native | pos.ts | num-lerp | most widgets | **Yes*** | Numeric interpolate; verify widget/part applies prop. |
-| `scale` | `LV_STYLE_TRANSFORM_ZOOM` | STYLE_PROP | native | trans.ts | num-lerp | most widgets | **Yes** | Smooth numeric interpolate; may trigger layout/ext-draw refresh. |
-| `scroll` | `LV_STYLE_CSS_SCROLL` | transition_only | handler | - | handler-id | scrollable widgets | **No** | Virtual handler prop id; CompSet* mutates lv_obj, not lv_style. LVGL transition reads style - no meaningful interpolate. |
-| `scroll-dir` | `LV_STYLE_CSS_SCROLL` | STYLE_PROP | handler (legacy alias) | scroll.ts | handler-id | scrollable widgets | **No** | Virtual handler prop id; CompSet* mutates lv_obj, not lv_style. LVGL transition reads style - no meaningful interpolate. |
-| `scroll-enable-snap` | `LV_STYLE_CSS_SCROLL` | STYLE_PROP | handler (legacy alias) | scroll.ts | handler-id | scrollable widgets | **No** | Virtual handler prop id; CompSet* mutates lv_obj, not lv_style. LVGL transition reads style - no meaningful interpolate. |
-| `scroll-snap-x` | `LV_STYLE_CSS_SCROLL` | STYLE_PROP | handler (legacy alias) | scroll.ts | handler-id | scrollable widgets | **No** | Virtual handler prop id; CompSet* mutates lv_obj, not lv_style. LVGL transition reads style - no meaningful interpolate. |
-| `scroll-snap-y` | `LV_STYLE_CSS_SCROLL` | STYLE_PROP | handler (legacy alias) | scroll.ts | handler-id | scrollable widgets | **No** | Virtual handler prop id; CompSet* mutates lv_obj, not lv_style. LVGL transition reads style - no meaningful interpolate. |
-| `shadow-color` | `LV_STYLE_SHADOW_COLOR` | STYLE_PROP | native | shadow.ts | color-mix | most widgets | **Yes** | Common pressed/hover transitions. |
-| `shadow-offset-x` | `LV_STYLE_SHADOW_OFS_X` | STYLE_PROP | native | shadow.ts | num-lerp | most widgets | **Yes*** | Numeric interpolate; verify widget/part applies prop. |
-| `shadow-offset-y` | `LV_STYLE_SHADOW_OFS_Y` | STYLE_PROP | native | shadow.ts | num-lerp | most widgets | **Yes*** | Numeric interpolate; verify widget/part applies prop. |
-| `shadow-opacity` | `LV_STYLE_SHADOW_OPA` | STYLE_PROP | native | opacity.ts | num-lerp | most widgets | **Yes** | Common pressed/hover transitions. |
-| `shadow-spread` | `LV_STYLE_SHADOW_SPREAD` | STYLE_PROP | native | shadow.ts | num-lerp | most widgets | **Yes*** | Numeric interpolate; verify widget/part applies prop. |
-| `shadow-width` | `LV_STYLE_SHADOW_WIDTH` | STYLE_PROP | native | shadow.ts | num-lerp | most widgets | **Yes** | Smooth numeric interpolate; may trigger layout/ext-draw refresh. |
-| `style-transition-time` | `LV_STYLE_ANIM_TIME` | STYLE_PROP | native | misc.ts | num-lerp | Bar, Switch, Roller, Textarea cursor, ProgressBar | **Misleading** | Not transition-duration. Widget-internal anim timing; num-lerp only if states differ. |
-| `text-align` | `LV_STYLE_TEXT_ALIGN` | STYLE_PROP | native | text.ts | num-lerp | Text, Textarea, ... | **Yes*** | Numeric interpolate; verify widget/part applies prop. |
-| `text-color` | `LV_STYLE_TEXT_COLOR` | STYLE_PROP | native | text.ts | color-mix | Text, Textarea, ... | **Yes** | Common pressed/hover transitions. |
-| `text-decoration` | `LV_STYLE_TEXT_DECOR` | STYLE_PROP | native | text.ts | num-lerp | Text, Textarea, ... | **Yes*** | Numeric interpolate; verify widget/part applies prop. |
-| `text-opacity` | `LV_STYLE_TEXT_OPA` | transition_only | native | - | num-lerp | Text, Textarea, ... | **Weak** | transition_only alias; no STYLE_PROP pipe. Works if native value differs per state. |
-| `text-overflow` | `LV_STYLE_CSS_TEXT_OVERFLOW` | STYLE_PROP | handler (legacy alias) | text.ts | handler-id | Text, Textarea, ... | **No** | Virtual handler prop id; CompSet* mutates lv_obj, not lv_style. LVGL transition reads style - no meaningful interpolate. |
-| `top` | `LV_STYLE_Y` | STYLE_PROP | native | pos.ts | num-lerp | most widgets | **Yes*** | Numeric interpolate; verify widget/part applies prop. |
-| `transform-height` | `LV_STYLE_TRANSFORM_HEIGHT` | STYLE_PROP | native | trans.ts | num-lerp | most widgets | **Yes*** | Numeric interpolate; verify widget/part applies prop. |
-| `transform-width` | `LV_STYLE_TRANSFORM_WIDTH` | STYLE_PROP | native | trans.ts | num-lerp | most widgets | **Yes*** | Numeric interpolate; verify widget/part applies prop. |
-| `translateX` | `LV_STYLE_TRANSLATE_X` | STYLE_PROP | native | trans.ts | num-lerp | most widgets | **Yes** | Smooth numeric interpolate; may trigger layout/ext-draw refresh. |
-| `translateY` | `LV_STYLE_TRANSLATE_Y` | STYLE_PROP | native | trans.ts | num-lerp | most widgets | **Yes** | Smooth numeric interpolate; may trigger layout/ext-draw refresh. |
-| `width` | `LV_STYLE_WIDTH` | STYLE_PROP | native | pos.ts | num-lerp | most widgets | **Yes** | Smooth numeric interpolate; may trigger layout/ext-draw refresh. |
-<!-- transition-prop-audit:end -->
+**Runtime today:** typo and unknown tokens get **`console.warn`** hints in **`ResolveTransitionProperties`**. Valid tokens are appended and passed through.
 
 ### Manifest fields (`style_prop_manifest.json`)
 
@@ -686,11 +560,13 @@ Supports **`transition_exclude_tokens`**, **`transition_typo_hints`**, **`transi
 ]
 ```
 
-Legacy hand map had **84** tokens (~61 via **`STYLE_PROP`**, ~10 typo hints, remainder **`transition_only`** or unsupported). Do not reintroduce a parallel id column; ids come from **`LvStyleProp.LV_STYLE_*`** only.
+Legacy hand map had **84** tokens (~61 via **`STYLE_PROP`**, ~10 typo hints, remainder **`transition_only`**). Do not reintroduce a parallel id column; ids come from **`LvStyleProp.LV_STYLE_*`** only.
 
 ### Transition timing functions
 
-**Status:** Partial (P2). Interim **`ResolveTransitionTimingFunction`** in **`trans.ts`** validates names, warns, falls back to **`linear`**. User-facing CSS stays string-based; target: resolve once via codegen and pass **numeric index** on wire slot 3.
+**Out of plan scope.** Tracked in repo root **`TODO.md`** (manifest **`transition_timing_functions`** -> codegen -> numeric slot 3 in TS + C++).
+
+**Interim (in plan, done):** **`ResolveTransitionTimingFunction`** in **`trans.ts`** validates CSS names, warns, falls back to **`linear`**. Wire slot 3 remains a **string**; C++ uses `JS_ToCStringLen` + string map in **`CompSetTransition`**.
 
 | Layer | Today |
 |-------|-------|
@@ -699,11 +575,7 @@ Legacy hand map had **84** tokens (~61 via **`STYLE_PROP`**, ~10 typo hints, rem
 | C++ `CompSetTransition` | string map lookup; unknown -> `linear` (silent) |
 | Duplicates | Same 7 names in `trans.ts`, `style.cpp`, `animate.cpp` |
 
-**Manifest + codegen:** add **`transition_timing_functions`** list; emit **`TRANSITION_TIMING_FUNCTIONS`**, **`TRANSITION_TIMING_FUNC`**, **`ResolveTransitionTimingFunction(name?)`** in **`lv_style_prop.ts`** ( **`trans.ts`** imports generated map; drop local **`timing_function`** list).
-
-**Wire:** slot 3 `string` -> `number` (`0`..`n-1`). C++: `JS_ToInt32` + bounds-checked static **`kTransitionPaths[]`** matching manifest order. During migration, C++ may accept number or string until all callers emit indices.
-
-**Follow-up (optional):** share indices with **`animate.cpp`** / **`EAnimateEasingFunc`**.
+Do **not** implement manifest/codegen numeric wire under [Transition-property improvements](#transition-property-improvements); use **`TODO.md`** when scheduling that work.
 
 ### P0 - Runtime bug
 
@@ -718,20 +590,18 @@ Legacy hand map had **84** tokens (~61 via **`STYLE_PROP`**, ~10 typo hints, rem
 | Append-all prop ids | `trans.ts` | Valid tokens append every mapped id; no TS **`seen`** dedup (LVGL dedupes at runtime) | Done |
 | Drop-summary hint | `trans.ts` | Dev hint when tokens dropped (typo/unknown) | Done |
 | Timing name warn (interim) | `trans.ts` | Warn on unknown timing function; fallback **`linear`** | Done |
-| Resolver API (optional) | `trans.ts` | Raw string arg and/or optional **`compName`** for future applicability | Not started |
 
-### P3 - Audit and smoke
+### P3 - Smoke and docs
 
-| Item | Detail |
-|------|--------|
-| **`transition_unsupported`** | Manifest + codegen from [TRANSITION_PROP token audit](#transition_prop-token-audit) |
-| Token audit | [TRANSITION_PROP token audit](#transition_prop-token-audit) (generated; **`scripts/transition_prop_audit_gen.py`**) |
-| Smoke | **`test/style/transition`**, **`test/button/*`**: typo, unknown, mixed; full ids in C++ |
-| User docs | **`doc/style/transition.md`** ([plan hint](#user-docs-plan-hint-docstyletransitionmd)) |
+| Item | Detail | Status |
+|------|--------|--------|
+| Smoke | **`test/style/transition`**, **`test/style/transition/2-4`**: typo, unknown, mixed | Done |
+| User docs | **`doc/style/transition.md`** | Done |
+| Optional smoke | **`test/button/*`** pressed transition | Not started |
 
 ### User docs plan hint (`doc/style/transition.md`)
 
-Draft user-facing guide (partial in main repo). Keep in sync when P2 timing index lands.
+Draft user-facing guide landed in main repo **`doc/style/transition.md`**. Sync when numeric timing wire lands (**`TODO.md`**, not this plan).
 
 **Sections**
 
@@ -750,9 +620,9 @@ only)
   hints.
 - Duplicate tokens may repeat in **`props[]`**; LVGL dedupes when applying
   state transitions.
-- Not every registry token is equally valid for state transitions - link
-  [TRANSITION_PROP token audit](#transition_prop-token-audit)
-  (106-token verdict table).
+- Not every registry token animates equally on every widget (handler virtual ids
+  such as **`scroll`**, **`display`** do not interpolate via LVGL style
+  transitions).
 
 **Value - other keys**
 
@@ -784,16 +654,19 @@ Timing enum also includes `overshoot`, `bounce`, `step`.
 
 - C++ **`transition-delay`** applied correctly - **done**
 - Resolver append-all; drop-summary + interim timing warn - **done**
-- Transition timing functions: numeric slot 3 (codegen + C++ index table)
-- Transition smoke matrix passes; **`gen:all:check`** green
+- **`doc/style/transition.md`** + resolver smoke demos **`test/style/transition/2-4`** - **done**
+- **`gen:all:check`** green - **done**
+
+Numeric timing wire (slot 3 index) is **not** a plan exit criterion - see **`TODO.md`**.
 
 ### Suggested order
 
 1. ~~C++ delay fix~~ - done
 2. ~~Append-all props + drop-summary + interim timing warn~~ - done
-3. Transition timing functions (manifest + numeric wire)
-4. **`transition_unsupported`** audit + smoke expansion + **`transition.md`**
-5. [Optional cleanup](#optional-cleanup)
+3. ~~User docs + transition smoke demos~~ - done
+4. [Optional cleanup](#optional-cleanup) (includes per-widget **`ResolveTransitionProperties(style, compName?)`** hints)
+
+Numeric transition timing functions: repo **`TODO.md`** (out of plan).
 
 
 ## Batch-only native API
@@ -825,7 +698,7 @@ A style key can be valid globally (in **`STYLE_PROP`** or **`TRANSITION_PROP`**)
 | Typo hints (inline in **`ResolveTransitionProperties`**) | Done |
 | Unknown transition token (inline in **`ResolveTransitionProperties`**) | Done |
 | "Key missing on this style object" / `indirectStyleKey` / `HintTransitionPropNotInStyle` | Removed - wrong model |
-| Per-widget applicability (`HintInapplicableStyleKey`, `HintInapplicableTransitionProp`) | Future |
+| Per-widget applicability (`HintInapplicableStyleKey`, `HintInapplicableTransitionProp`; optional **`ResolveTransitionProperties(style, compName?)`**) | Future |
 
 **Target (sketch):** manifest per-component allowlists; codegen **`COMPONENT_STYLE_KEYS`** / **`COMPONENT_TRANSITION_TOKENS`**; helpers return hint strings (callers print); **`ResolveTransitionProperties(style, compName)`** when transition hints need component context. Audit from LVGL part usage, pipe routing, and [Bridge & Component Alignment Plan](Bridge-&-Component-Alignment-Plan). Dev hints only until validated on real widgets.
 
@@ -851,11 +724,11 @@ A style key can be valid globally (in **`STYLE_PROP`** or **`TRANSITION_PROP`**)
 | **font-size-1** | Drop in [Handler pipe migration](#handler-pipe-migration); single `ProcessCssProp(..., STYLE_PROP["font-size"], ...)` |
 | **Batch transport** | **TS:** pipes append to shared **`result.batch`**. **Native:** `nativeSetStyle({ batch, transition? }, styleType, isInit)`. **C++:** `apply_style_props_batch` then `setTransition` |
 | **Batch dispatch** | By value tag (`css` / `num` / `color` / `ptr`), not prop-id range |
-| **Transition transport** | **TS:** `result.transition`; **`index.ts`** -> **`payload.transition`**. **C++:** `setTransition` when array. Slot 3 string today; numeric index planned (P2) |
+| **Transition transport** | **TS:** `result.transition`; **`index.ts`** -> **`payload.transition`**. **C++:** `setTransition` when array. Slot 3 **string** (interim); numeric index **`TODO.md`** |
 | **Pipe migration** | All pipes on **`result.batch`**; **`style_migration_check.py`** green |
 | **Batch file layout** | Single TU: **`style.cpp`** (batch dispatch + 9 CSS handler composites); no `style_batch.cpp`, no **`StyleManager::styles`** |
 | **transition-property ids** | **`TRANSITION_PROP`** + **`ResolveTransitionProperties(style)`** -> **`{ properties, hints }`**; append-all valid ids (LVGL dedupes); interim timing validate in **`trans.ts`**. Per-widget applicability: [future](#per-component-style-applicability-future) |
-| **transition-timing-function** | User CSS stays string; target: codegen **`ResolveTransitionTimingFunction()`** + numeric slot 3 ([Transition timing functions](#transition-timing-functions)) |
+| **transition-timing-function** | User CSS stays string; interim validate in **`trans.ts`**. Numeric wire + codegen: **`TODO.md`** (out of plan) |
 
 ---
 
@@ -867,7 +740,7 @@ A style key can be valid globally (in **`STYLE_PROP`** or **`TRANSITION_PROP`**)
 | After [Native pipe migration](#native-pipe-migration) | All native props via batch - **done** |
 | After [Handler pipe migration](#handler-pipe-migration) | Listed handler pipes on batch - **done** |
 | After [Batch-only native API](#batch-only-native-api) | No string dispatch; **`nativeSetStyle({ batch, transition? }, ...)`** - **done** |
-| After [Transition-property improvements](#transition-property-improvements) | Numeric timing index, smoke/docs - **partial** |
+| After [Transition-property improvements](#transition-property-improvements) | Resolver, docs, smoke demos - **done** (optional button smoke); numeric timing wire in **`TODO.md`** - **not started** |
 | After [Optional cleanup](#optional-cleanup) | Typo-map shrink, applicability hints - **not started** |
 
 ---
@@ -926,7 +799,7 @@ TS-only changes (`prop.ts`, pipes, gen) do not need native rebuild unless `lv_co
 
 | File | Role |
 |------|------|
-| `lv_style_prop.ts` | Generated: `STYLE_PROP`, `TRANSITION_PROP`, `TRANSITION_TYPO_HINTS`, `PROP_VALUE_KIND` (+ **`TRANSITION_TIMING_*`** planned P2) |
+| `lv_style_prop.ts` | Generated: `STYLE_PROP`, `TRANSITION_PROP`, `TRANSITION_TYPO_HINTS`, `PROP_VALUE_KIND` |
 | `style/index.ts` | `nativeSetStyle({ batch, transition? }, styleType, isInit)` |
 | `prop.ts` | `StyleTransformResult` + batch API (`Process*Prop`, `CompactStylePropBatch`) |
 | `pipe/trans.ts` | **`ResolveTransitionProperties`** (inline typo/unknown hints); batch transforms; interim **`ResolveTransitionTimingFunction`**; **`result.transition`** |
