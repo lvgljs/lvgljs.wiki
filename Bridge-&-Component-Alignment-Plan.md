@@ -8,9 +8,9 @@ Audit of `src/render/react/core/bridge.ts` against TypeScript React wrappers and
 
 Editing rules: [Home - Plan conventions](Home#plan-conventions) (no Changes section; no ghost references to removed items).
 
-## Milestones
+## Phases
 
-`#` is display order only. **ID** is the stable slug; **Title** is the section heading and link text. Use `[Title](#id)` for links. Renumber rows when milestones are inserted or removed.
+`#` is display order only. **ID** is the stable slug; **Title** is the section heading and link text. Use `[Title](#id)` for links. Renumber rows when phases are inserted or removed.
 
 | # | ID | Title | Focus | Priority | Status |
 |---|-----|-------|-------|----------|--------|
@@ -225,7 +225,7 @@ Button native has `insertChildBefore`; `Button/comp.ts` stub is empty. Apply the
 
 ## Verification checklist
 
-After each milestone:
+After each phase:
 
 - [ ] Build succeeds (`CMakeLists.txt` sources match registered inits)
 - [ ] Every method on `Lvgljs*Component` in `bridge.ts` exists in corresponding `*_wrap.cpp`

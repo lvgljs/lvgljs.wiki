@@ -7,7 +7,7 @@ Development plans, migration guides, and repeat tasks for the lvgljs project.
 | Plan | Description |
 |------|-------------|
 | [Style System Refactor](Style-System-Refactor) | Numeric batch channel for all style properties; phased removal of string dispatch |
-| [Style Refactor Migration Checklist](Style-Refactor-Migration-Checklist) | Milestone checkboxes (`style-*` IDs), verification commands, smoke matrix |
+| [Style Refactor Migration Checklist](Style-Refactor-Migration-Checklist) | Phase checkboxes (`style-*` IDs), verification commands, smoke matrix |
 | [Bridge & Component Alignment Plan](Bridge-&-Component-Alignment-Plan) | Keep TS bridge, React wrappers, and C++ `*_wrap.cpp` bindings in sync |
 
 ## Repeat tasks
@@ -45,13 +45,13 @@ Install [Markdown All in One](https://marketplace.visualstudio.com/items?itemNam
 cursor --install-extension yzhang.markdown-all-in-one
 ```
 
-Preview with `Ctrl+Shift+V` (or `Ctrl+K V` to the side). In-page milestone links then work without extra extensions.
+Preview with `Ctrl+Shift+V` (or `Ctrl+K V` to the side). In-page phase links then work without extra extensions.
 
-**Tradeoff:** if you rename a milestone **Title**, update every `[Title](#...)` link to match the new slug. The **ID** column (`style-ts-batch-api`, etc.) stays stable for checklists and codegen; it is not used as the markdown anchor.
+**Tradeoff:** if you rename a phase **Title**, update every `[Title](#...)` link to match the new slug. The **ID** column (`style-ts-batch-api`, etc.) stays stable for checklists and codegen; it is not used as the markdown anchor.
 
-## Milestone IDs and titles
+## Phase IDs and titles
 
-Each plan has a numbered **Milestones** table at the top (`#` = display order).
+Each plan has a numbered **Phases** table at the top (`#` = display order).
 
 | Column | Role |
 |--------|------|
@@ -67,6 +67,6 @@ Renumber `#` rows when order changes; IDs stay fixed for checklists. Renaming a 
 
 ## Plan conventions
 
-- **No Changes section.** Do not add a "Changes", changelog, or edit-history section to plan pages. Completed work is recorded in git history and milestone status (`Done`, checkboxes). Keep plans forward-looking only.
-- **No ghost references.** When you remove a milestone, task, script, or section from a plan, delete every remaining mention in that plan (milestone table rows, execution-order bullets, cross-links, `Partial` / `done` callouts, strikethrough notes). Do not leave pointers to removed work; git history is enough.
-- **Milestone headings.** Each milestone section is `## Title`. Link milestones as `[Title](#title-slug)` in the table Title column, the bullet list under the table, and inline references on the same page. The **ID** column holds the stable slug for checklists only.
+- **No Changes section.** Do not add a "Changes", changelog, or edit-history section to plan pages. Completed work is recorded in git history and phase status (`Done`, checkboxes). Keep plans forward-looking only.
+- **No ghost references.** When you remove a phase, task, script, or section from a plan, delete every remaining mention in that plan (phase table rows, execution-order bullets, cross-links, `Partial` / `done` callouts, strikethrough notes). Do not leave pointers to removed work; git history is enough.
+- **Phase headings.** Each phase section is `## Title`. Link phases as `[Title](#title-slug)` in the table Title column, the bullet list under the table, and inline references on the same page. The **ID** column holds the stable slug for checklists only.

@@ -1,6 +1,6 @@
 # Repeat task: commit with detailed message
 
-**Type:** periodic workflow (not a plan; no milestones).
+**Type:** periodic workflow (not a plan; no phases).
 
 **Trigger:** user asks to commit - especially *"commit with full detailed message body list"*.
 

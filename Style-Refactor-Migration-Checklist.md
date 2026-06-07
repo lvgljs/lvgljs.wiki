@@ -1,20 +1,20 @@
 # Style Refactor - Migration Checklist
 
-Milestones are additive until [Batch-only native API](#batch-only-native-api). See [Style System Refactor](Style-System-Refactor) for design detail. Editing rules: [Home - Plan conventions](Home#plan-conventions) (no Changes section; no ghost references to removed items).
+Phases are additive until [Batch-only native API](#batch-only-native-api). See [Style System Refactor](Style-System-Refactor) for design detail. Editing rules: [Home - Plan conventions](Home#plan-conventions) (no Changes section; no ghost references to removed items).
 
-## Milestones
+## Phases
 
-`#` is display order only. **ID** is the stable slug; **Title** is the section heading and link text. Use `[Title](#id)` for links. Renumber rows when milestones are inserted or removed.
+`#` is display order only. **ID** is the stable slug; **Title** is the section heading and link text. Use `[Title](#id)` for links. Renumber rows when phases are inserted or removed.
 
 | # | ID | Title | Focus | Status |
 |---|-----|-------|-------|--------|
 | 1 | `style-prerequisites` | [Style prerequisites](#style-prerequisites) | Manifest, codegen, `LV_STYLE_CSS_*` extend, CI gate | Done |
 | 2 | `style-ts-batch-api` | [TypeScript batch API](#typescript-batch-api) | `prop.ts` batch API (not pipe migration) | Done |
-| 3 | `style-cpp-batch-bridge` | [C++ batch bridge](#c-batch-bridge) | C++ batch bridge + CSS handlers + E2E spike | Done |
+| 3 | `style-cpp-batch-bridge` | [C++ batch bridge](#c-batch-bridge) | C++ batch bridge + CSS handlers + `padding.ts` E2E spike | Partial |
 | 4 | `style-native-pipes` | [Native pipe migration](#native-pipe-migration) | Native-route pipe batch migration | Not started |
 | 5 | `style-handler-pipes` | [Handler pipe migration](#handler-pipe-migration) | Handler-route pipes -> `Process*Prop` / batch | Not started |
 | 6 | `style-transition-property-improve` | [Transition-property improvements](#transition-property-improvements) | **`trans.ts`**: side channel, transform batch, timing wire, smoke | Partial |
-| 7 | `style-batch-only` | [Batch-only native API](#batch-only-native-api) | Drop string dispatch and Symbol side channels | Not started |
+| 7 | `style-batch-only` | [Batch-only native API](#batch-only-native-api) | Drop string dispatch and Symbol side channels | Partial |
 | 8 | `style-optional-cleanup` | [Optional cleanup](#optional-cleanup) | Optional shrink/cleanup | Not started |
 
 - [Style prerequisites](#style-prerequisites)
@@ -32,7 +32,7 @@ Milestones are additive until [Batch-only native API](#batch-only-native-api). S
 ## Style prerequisites
 - [x] `scripts/style_prop_manifest.json`
 - [x] `transition_typo_hints` + `transition_only` in manifest; generated `lv_style_prop.ts` + `style_prop_helpers.ts`
-- [x] `src/render/react/core/style/pipe/trans.ts` - **`ResolveTransitionProperties(style)`** from `style_prop_helpers.ts`
+- [ ] `src/render/react/core/style/pipe/trans.ts` - **`ResolveTransitionProperties(style)`** wired (helpers/codegen done)
 - [x] `lv_conf_manifest.json` `lv_style_prop_meta` symbols (`LV_STYLE_PROP_*` flags from `misc/lv_style.h`)
 - [x] `scripts/style_prop_gen.py` + `style_prop_validate.py` (emit / validate `lv_style_prop.ts`)
 - [x] Generated `lv_style_prop.ts` - **72** `STYLE_PROP` entries (62 native keys + 10 handler groups) and `PROP_VALUE_KIND`
@@ -44,7 +44,7 @@ Milestones are additive until [Batch-only native API](#batch-only-native-api). S
 
 
 ## TypeScript batch API
-- [x] `src/render/react/core/style/prop.ts` - `STYLE_PROP_BATCH`, `STYLE_PROP_TRANSITION`, value types, `StyleAppendProp*`, all `Process*Prop`, `compactStylePropBatch`, `assertNoLegacyKey`
+- [x] `src/render/react/core/style/prop.ts` - `STYLE_PROP_TRANSITION`, `StylePipelineFn`, value types, `StyleAppendProp*`, all `Process*Prop`, `CompactStylePropBatch`
 - [x] `NormalizeCoord` in `util.ts`
 - [x] `yarn run bundle` succeeds
 - [x] `yarn run gen:all:check`
@@ -55,17 +55,15 @@ Handler keys in `STYLE_PROP` are codegen output from [Style prerequisites](#styl
 
 
 ## C++ batch bridge
-**Done.** Batch code is in **`style.cpp` only** (no `style_batch.cpp`). **`style.hpp`** exports `NativeStyleInit` + `apply_style_props_batch_from_obj`.
+**Partial.** C++ dispatch and direct-arg `nativeSetStyle` wiring are done; **no pipe returns batch entries yet** (`padding.ts` E2E pending). Batch code is in **`style.cpp` only** (no `style_batch.cpp`). **`style.hpp`** exports `NativeStyleInit` + `apply_style_props_batch`.
 
 ### C++ native batch (`style.cpp`)
 
 | Function / symbol | Purpose |
 |----------|---------|
-| `g_style_prop_batch_atom` | File-local in `style.cpp`; init in `NativeStyleInit` |
 | `parse_style_value`, `free_parsed_style_value` | Parse `{ css \| num \| color \| ptr }`; `css` key wins if multiple |
-| `apply_style_props_batch` | `switch (parsed.tag)`: `Css` -> handler map; `Num`/`Color`/`Ptr` -> `lv_style_set_prop` |
-| `apply_style_props_batch_from_obj` | Public via `style.hpp`; batch only |
-| `g_style_prop_transition_atom` | File-local in `comp.cpp`; lazy init; `setStyle` -> `setTransition` |
+| `apply_style_props_batch` | Iterates `batch` native arg; `switch (parsed.tag)`: `Css` -> handler map; `Num`/`Color`/`Ptr` -> `lv_style_set_prop` |
+| `NativeStyleInit` | Populates `g_css_prop_handlers` once at bootstrap |
 
 ### C++ CSS handlers
 
@@ -73,14 +71,15 @@ Handler keys in `STYLE_PROP` are codegen output from [Style prerequisites](#styl
 - [x] Removed `lvgljs_is_lv_style_css_prop`, `lvgljs_lv_style_css_first` / `_last` from `lv_style_prop_extend`
 - [x] Renamed composite handlers: `CompSetScroll`, `CompSetGridLayout`, `CompSetImgTransform`, `CompSetChartZoom`
 - [x] Inlined dispatch (no `apply_css_handler`, `native_style_set_prop`, `css_prop_handler` template)
-- [x] Transition via `STYLE_PROP_TRANSITION` side channel (not `LV_STYLE_CSS_TRANSITION` batch)
+- [x] Transition via `transition` native arg -> `setTransition` (not `LV_STYLE_CSS_TRANSITION` batch)
 
 ### Wiring
 
-- [x] `comp.cpp` - legacy string loop, then batch, then `STYLE_PROP_TRANSITION`
-- [x] `trans.ts` - **`ResolveTransitionProperties(style)`** / generated **`TRANSITION_PROP`** (no hand `transitionProperty` map)
-- [x] `padding.ts` E2E - `ProcessCoordProp`, no `result["padding-*"]`
-- [x] `index.ts` - compact `STYLE_PROP_BATCH`
+- [x] `comp.cpp` - legacy string loop, then `batch` arg, then `transition` arg
+- [x] `index.ts` - `StyleSheet.transform` collects pipe batch; `nativeSetStyle(result, transition, batch, styleType, isInit)`
+- [x] `render_bootstrap.cpp` - `NativeStyleInit` after `lvgljs_style_css_prop_init` / `Native_lv_conf_Init`
+- [ ] `padding.ts` E2E - pipe returns batch via `ProcessCoordProp`; no `result["padding-*"]`
+- [ ] `trans.ts` - **`ResolveTransitionProperties(style)`**; no hand `transitionProperty` map
 - [x] `ninja` succeeds
 
 ---
@@ -89,11 +88,11 @@ Handler keys in `STYLE_PROP` are codegen output from [Style prerequisites](#styl
 ## Native pipe migration
 **Rule:** migrated pipe must not write the same key to `result["key"]`.
 
-Replace `ProcessPxOrPercent` -> `ProcessCoordProp(result, STYLE_PROP[key], value)`.
+Replace `ProcessPx` / `ProcessPxOrPercent` -> `ProcessCoordProp(batch, STYLE_PROP[key], value)`; pipe returns batch entries (no `result["key"]` for migrated keys).
 
 **Order:**
 
-1. `padding.ts`, `opacity.ts` *(padding spike landed in [C++ batch bridge](#c-batch-bridge); finish remaining sides here)*
+1. `padding.ts`, `opacity.ts` *(padding E2E spike is last [C++ batch bridge](#c-batch-bridge) gate)*
 2. `pos.ts`, `flex.ts`
 3. `background.ts`, `border.ts`, `outline.ts`, `shadow.ts`, `line.ts`, `arc.ts`
 4. `text.ts` (not `font-size`)
@@ -134,11 +133,13 @@ Replace `ProcessPxOrPercent` -> `ProcessCoordProp(result, STYLE_PROP[key], value
 
 **ID:** `style-transition-property-improve`. All **`trans.ts`** work. See [Style System Refactor - Transition-property improvements](Style-System-Refactor#transition-property-improvements).
 
-### Baseline (done)
+### Baseline
 
 - [x] **`TRANSITION_PROP`**, **`TRANSITION_TYPO_HINTS`**, codegen helpers
-- [x] **`HintMiswrittenTransitionProp`**, **`HintUnknownTransitionProp`**, **`ResolveTransitionProperties(style)`**
-- [x] **`trans.ts`** side channel via **`STYLE_PROP_TRANSITION`** (no hand `transitionProperty` map)
+- [x] **`HintMiswrittenTransitionProp`**, **`HintUnknownTransitionProp`**, **`ResolveTransitionProperties(style)`** (generated)
+- [x] C++ `transition` native arg -> `setTransition`
+- [ ] **`trans.ts`** uses **`ResolveTransitionProperties`** (still has hand `transitionProperty` map with stripped ids)
+- [x] **`trans.ts`** writes **`STYLE_PROP_TRANSITION`** on `result` (passed as native arg)
 
 ### TransStyle migration (not started)
 
@@ -181,18 +182,21 @@ Replace `ProcessPxOrPercent` -> `ProcessCoordProp(result, STYLE_PROP[key], value
 
 
 ## Batch-only native API
+
+**Partial:** batch and transition are already direct `nativeSetStyle` args.
+
 1. `comp.cpp::setStyle` - batch + transition only; drop legacy **string-key** loop (`StyleManager::styles`)
 2. Delete `StyleManager::styles`
-3. `prop.ts` / pipes - remove `STYLE_PROP_BATCH` and `STYLE_PROP_TRANSITION` Symbols; pipeline passes plain batch + optional transition array
-4. `index.ts` - `comp.nativeSetStyle(batch, styleType, isInit)` (or merged payload); remove `Object.keys(result)`, style `result` object, and `keys` / `keys.length`
-5. `WRAPPED_JS_SETSTYLE` - 3-arg API: `(batch, styleType, isInit)`; drop style object + keys array + length (same for Window)
-6. Remove C++ `g_style_prop_batch_atom`, `g_style_prop_transition_atom`, and `apply_style_props_batch_from_obj`
-7. Remove legacy `Process*` wrappers from `util.ts`; keep normalizers
+3. `prop.ts` / pipes - remove `STYLE_PROP_TRANSITION` Symbol; pipeline passes plain transition array
+4. `index.ts` - `comp.nativeSetStyle(batch, transition?, styleType, isInit)`; remove transitional `result` object
+5. `WRAPPED_JS_SETSTYLE` - 3- or 4-arg API: `(batch, styleType, isInit)` or `(batch, transition, styleType, isInit)`; drop `result` (same for Window)
+6. Remove legacy `Process*` wrappers from `util.ts`; keep normalizers
 
 ### Done when
 
 - [ ] No string-key style dispatch (`StyleManager::styles` gone)
-- [ ] No `Symbol.for("lvgljs.stylePropBatch")` or `Symbol.for("lvgljs.stylePropTransition")`; no C++ atoms; no `keys` / `keys.length`
+- [ ] No `Symbol.for("lvgljs.stylePropTransition")`; no transitional `result` object
+- [x] Batch and transition passed as direct native args (no C++ Symbol atoms)
 - [ ] Full widget demo passes
 
 ---
