@@ -30,7 +30,7 @@ Phases are additive until [Batch-only native API](#batch-only-native-api).
 
 ## Current status
 
-**[Style prerequisites](#style-prerequisites)** through **[Batch-only native API](#batch-only-native-api)** are complete. All **16 / 16** pipes use **`Process*Prop`** / **`StyleAppendProp*`** from **`prop.ts`**. **`trans.ts`** uses **`ResolveTransitionProperties`** (`disabled` when **`none`**), interim **`ResolveTransitionTimingFunction`**, **`result.transition`**, and batch transforms. C++ **`CompSetTransition`** forwards **`transition-delay`**. **Next:** [Transition-property improvements](#transition-property-improvements) - numeric timing wire (P2), smoke + **`transition.md`**; then [Optional cleanup](#optional-cleanup).
+**[Style prerequisites](#style-prerequisites)** through **[Batch-only native API](#batch-only-native-api)** are complete. All **16 / 16** pipes use **`Process*Prop`** / **`StyleAppendProp*`** from **`prop.ts`**. **`trans.ts`** hosts **`ResolveTransitionProperties`**, interim **`ResolveTransitionTimingFunction`**, **`result.transition`**, and batch transforms. C++ **`CompSetTransition`** forwards **`transition-delay`**. **Next:** [Transition-property improvements](#transition-property-improvements) - numeric timing wire (P2), smoke + **`transition.md`**; then [Optional cleanup](#optional-cleanup).
 
 Verify from repo root:
 
@@ -60,7 +60,7 @@ python scripts/style_migration_check.py --handler
 | C++ transition | `comp.cpp`: reads `payload.transition` -> `setTransition`; **`CompSetTransition`** passes **`delay`** to **`lv_style_transition_dsc_init`** |
 | Bootstrap | `render_bootstrap.cpp`: `NativeStyleInit` after `lvgljs_style_css_prop_init` / `Native_lv_conf_Init` |
 | `index.ts` | `payload = { batch, transition? }`; `nativeSetStyle(payload, styleType, isInit)` |
-| `trans.ts` transition ids | **`ResolveTransitionProperties`** -> full **`LvStylePropId`** values (no hand map) |
+| `trans.ts` transition ids | **`ResolveTransitionProperties`** -> full **`LvStylePropId`** values; append-all valid tokens (LVGL dedupes at state change) |
 | `trans.ts` timing (interim) | Local **`ResolveTransitionTimingFunction`**; unknown name -> **`console.warn`** + **`linear`**; slot 3 still **string** until P2 |
 | Dead `CompSet*` handlers | Removed from **`style.cpp`** (batch-only); 9 CSS composites + scroll/img/chart helpers remain |
 
@@ -130,7 +130,7 @@ setTransition(ctx, transition, ...)
 | File | Role |
 |------|------|
 | `scripts/style_prop_manifest.json` | Source of truth |
-| `scripts/style_prop_gen.py` | Emits `lv_style_prop.ts` + `style_prop_helpers.ts` |
+| `scripts/style_prop_gen.py` | Emits `lv_style_prop.ts` (transition resolver helpers live in `pipe/trans.ts`) |
 | `scripts/style_prop_validate.py` | Manifest coverage + stale check for both style_prop outputs |
 | `scripts/style_keys_manifest.json` | Enum map source of truth |
 | `scripts/style_keys_gen.py` / `style_keys_validate.py` | Enum maps under `style_keys/` (12 maps) |
@@ -248,8 +248,7 @@ Legacy per-field keys (`overflow`, `grid-template`, -) are **not** `STYLE_PROP` 
 | `scripts/style_prop_manifest.json` (+ `transition_typo_hints`, `transition_only`) | Done |
 | `scripts/style_prop_gen.py` + `style_prop_validate.py` | Done |
 | Generated `src/render/react/core/lv_style_prop.ts` (`TRANSITION_TYPO_HINTS`, `TRANSITION_PROP`, `STYLE_PROP`, `PROP_VALUE_KIND`) | Done |
-| Generated `src/render/react/core/style_prop_helpers.ts` (`HintMiswrittenTransitionProp`, `HintUnknownTransitionProp`, **`ResolveTransitionProperties`**) | Done |
-| `src/render/react/core/style/pipe/trans.ts` - **`ResolveTransitionProperties(style)`** (no hand `transitionProperty` map) | Done |
+| `src/render/react/core/style/pipe/trans.ts` - **`ResolveTransitionProperties(style)`** (typo/unknown hints inline; no hand `transitionProperty` map) | Done |
 | `lv_conf_manifest.json` - `lv_style_prop_meta` symbols (`LV_STYLE_PROP_*` flags) | Done |
 | `scripts/codegen.py` - `gen:all` / `gen:all:check` | Done |
 | `style_migration_check.py` in `gen:all:check` | Done |
@@ -401,7 +400,7 @@ First migration commit (`padding.ts`): verify non-empty `payload.batch` reaches 
 |------|------------|--------|
 | `display.ts` | `display` | Done |
 | `pos.ts` | `position` | Done |
-| `scroll.ts` | `scroll` (include `dir`) | Done |
+| `scroll.ts` | `scroll` (include `dir`); **`IsNullish`** + generated map key types | Done |
 | `text.ts` | `font-size`, `text-overflow` - drop `font-size-1` | Done |
 | `grid.ts` | `grid-layout`, `grid-cell` | Done |
 
@@ -424,7 +423,7 @@ First migration commit (`padding.ts`): verify non-empty `payload.batch` reaches 
 | Batch bridge | `payload.transition` in `setStyle` -> `setTransition`; no batch handler for transition | Done |
 | Baseline runtime | **`ResolveTransitionProperties(style)`** + typo/unknown hints wired in **`trans.ts`** | Done |
 | **TransStyle migration** | Native transforms -> batch; handler keys -> batch; drop legacy string keys | Done |
-| Hardening | Dedupe, `none`, C++ delay, timing warn, timing wire, smoke | Partial (`none` skip, dedupe, drop-summary, delay, interim timing warn done; numeric wire + smoke pending) |
+| Hardening | C++ delay, timing warn, append-all props, timing wire, smoke | Partial (delay, interim timing warn, append-all + LVGL dedup done; numeric wire + smoke pending) |
 
 ### Transition side channel
 
@@ -463,13 +462,13 @@ result.transition = [
 
 ### Codegen (`style_prop_gen.py`)
 
-**Done:** **`TRANSITION_PROP`** = all `STYLE_PROP` entries + `transition_only` (**106** tokens). **`TRANSITION_TYPO_HINTS`** (**15**). Helpers in **`style_prop_helpers.ts`**.
+**Done:** **`TRANSITION_PROP`** = all `STYLE_PROP` entries + `transition_only` (**106** tokens). **`TRANSITION_TYPO_HINTS`** (**15**, typed **`Record<string, TransitionPropToken>`** + **`as const`**). **`ResolveTransitionProperties`** in **`pipe/trans.ts`** (not codegen).
 
 | Output | Role |
 |--------|------|
-| **`TRANSITION_TYPO_HINTS`** | Mis-written **transition-property** token -> valid token |
-| **`HintMiswrittenTransitionProp`** / **`HintUnknownTransitionProp`** / **`ResolveTransitionProperties`** | Generated in **`style_prop_helpers.ts`**; **`Hint*`** return messages; callers print |
-| **`TRANSITION_PROP`** | `Record<string, LvStylePropId>` |
+| **`TRANSITION_TYPO_HINTS`** | Mis-written **transition-property** token -> valid token (generated in **`lv_style_prop.ts`**) |
+| **`ResolveTransitionProperties`** | Hand-maintained in **`pipe/trans.ts`**; inline typo/unknown hints; **`ApplyTransitionDescriptor`** prints |
+| **`TRANSITION_PROP`** | Generated token -> **`LvStylePropId`** map |
 
 Validate in **`style_prop_validate.py`**: typo-hint targets exist; `transition_only.lv` in `lv_conf` export set.
 
@@ -479,13 +478,15 @@ Validate in **`style_prop_validate.py`**: typo-hint targets exist; `transition_o
 
 **Per-token resolution** inside **`ResolveTransitionProperties(style)`**:
 
-| Input | `Hint*` | Behavior |
-|-------|---------|----------|
-| Mis-written token | **`HintMiswrittenTransitionProp`** | Queue hint; drop token |
-| Unknown token | **`HintUnknownTransitionProp`** | Queue hint; drop token |
-| Valid token in **`TRANSITION_PROP`** | - | Append prop id |
+| Input | Behavior |
+|-------|----------|
+| Mis-written token (`TRANSITION_TYPO_HINTS`) | Queue hint; drop token |
+| Unknown token (not in **`TRANSITION_PROP`**) | Queue hint; drop token |
+| Valid token in **`TRANSITION_PROP`** | Append prop id (append-all; duplicate ids allowed in **`props[]`**) |
 
-**After filter:** when the gate passes and value is not **`none`**, **`TransStyle`** sets **`result.transition`** even if `props.length === 0` (timing/duration still flow). **`none`** returns **`disabled: true`** from **`ResolveTransitionProperties`**; **`ApplyTransitionDescriptor`** skips **`result.transition`** (no **`payload.transition`**).
+**Duplicate prop ids:** TypeScript does **not** dedupe. **`lv_obj_set_state`** in LVGL skips props already in the active transition set when the state changes. Matches legacy append-all behavior.
+
+**After filter:** when the gate passes, **`ApplyTransitionDescriptor`** sets **`result.transition`** even if `props.length === 0` (timing/duration still flow). Unknown tokens are dropped with hints. No special **`none`** token handling (legacy: empty **`props[]`** with timing/duration still applied).
 
 ### TransStyle migration (`trans.ts`)
 
@@ -698,7 +699,7 @@ Legacy hand map had **84** tokens (~61 via **`STYLE_PROP`**, ~10 typo hints, rem
 | C++ `CompSetTransition` | string map lookup; unknown -> `linear` (silent) |
 | Duplicates | Same 7 names in `trans.ts`, `style.cpp`, `animate.cpp` |
 
-**Manifest + codegen:** add **`transition_timing_functions`** list; emit **`TRANSITION_TIMING_FUNCTIONS`**, **`TRANSITION_TIMING_FUNC`**, **`ResolveTransitionTimingFunction(name?)`** in **`style_prop_helpers.ts`**.
+**Manifest + codegen:** add **`transition_timing_functions`** list; emit **`TRANSITION_TIMING_FUNCTIONS`**, **`TRANSITION_TIMING_FUNC`**, **`ResolveTransitionTimingFunction(name?)`** in **`lv_style_prop.ts`** ( **`trans.ts`** imports generated map; drop local **`timing_function`** list).
 
 **Wire:** slot 3 `string` -> `number` (`0`..`n-1`). C++: `JS_ToInt32` + bounds-checked static **`kTransitionPaths[]`** matching manifest order. During migration, C++ may accept number or string until all callers emit indices.
 
@@ -714,11 +715,10 @@ Legacy hand map had **84** tokens (~61 via **`STYLE_PROP`**, ~10 typo hints, rem
 
 | Item | File | Detail | Status |
 |------|------|--------|--------|
-| Dedupe prop ids | `style_prop_helpers.ts` | Duplicate tokens / ids -> once in **`props[]`** (`seen` set) | Done |
-| **`transition-property: none`** | resolver + `trans.ts` | Skip **`result.transition`** via **`disabled: true`**; document in **`doc/style/transition.md`** | Done (code); docs pending |
-| Drop-summary hint | `style_prop_helpers.ts` | Dev hint when tokens dropped (typo/unknown) | Done |
+| Append-all prop ids | `trans.ts` | Valid tokens append every mapped id; no TS **`seen`** dedup (LVGL dedupes at runtime) | Done |
+| Drop-summary hint | `trans.ts` | Dev hint when tokens dropped (typo/unknown) | Done |
 | Timing name warn (interim) | `trans.ts` | Warn on unknown timing function; fallback **`linear`** | Done |
-| Resolver API (optional) | `style_prop_helpers.ts` | Raw string arg and/or optional **`compName`** for future applicability | Not started |
+| Resolver API (optional) | `trans.ts` | Raw string arg and/or optional **`compName`** for future applicability | Not started |
 
 ### P3 - Audit and smoke
 
@@ -744,12 +744,12 @@ Draft user-facing guide (partial in main repo). Keep in sync when P2 timing inde
 **Value - `transition-property`** (use sub-bullets; parent line is the key name
 only)
 
-- Comma-separated **lvgljs style keys**, or **`none`** to disable transitions on
-  that style object (no transition side channel on `result.transition`).
+- Comma-separated **lvgljs style keys** (must match **`TRANSITION_PROP`**).
 - Registry **`TRANSITION_PROP`**; **`ResolveTransitionProperties(style)`** ->
   **`{ properties, hints }`** (typo + unknown + drop summary); caller prints
   hints.
-- Duplicate tokens resolve to a single prop id.
+- Duplicate tokens may repeat in **`props[]`**; LVGL dedupes when applying
+  state transitions.
 - Not every registry token is equally valid for state transitions - link
   [TRANSITION_PROP token audit](#transition_prop-token-audit)
   (106-token verdict table).
@@ -783,16 +783,14 @@ Timing enum also includes `overshoot`, `bounce`, `step`.
 ### Done when
 
 - C++ **`transition-delay`** applied correctly - **done**
-- Resolver dedupes; drop-summary + interim timing warn - **done**
-- **`transition-property: none`** skips side channel - **done**
-- Document **`none`** in **`doc/style/transition.md`**
+- Resolver append-all; drop-summary + interim timing warn - **done**
 - Transition timing functions: numeric slot 3 (codegen + C++ index table)
 - Transition smoke matrix passes; **`gen:all:check`** green
 
 ### Suggested order
 
 1. ~~C++ delay fix~~ - done
-2. ~~Dedupe + drop-summary + interim timing warn + `none` skip~~ - done
+2. ~~Append-all props + drop-summary + interim timing warn~~ - done
 3. Transition timing functions (manifest + numeric wire)
 4. **`transition_unsupported`** audit + smoke expansion + **`transition.md`**
 5. [Optional cleanup](#optional-cleanup)
@@ -824,8 +822,8 @@ A style key can be valid globally (in **`STYLE_PROP`** or **`TRANSITION_PROP`**)
 
 | Approach | Status |
 |----------|--------|
-| Typo hints (`HintMiswrittenTransitionProp`) | Done |
-| Unknown transition token (`HintUnknownTransitionProp`) | Done |
+| Typo hints (inline in **`ResolveTransitionProperties`**) | Done |
+| Unknown transition token (inline in **`ResolveTransitionProperties`**) | Done |
 | "Key missing on this style object" / `indirectStyleKey` / `HintTransitionPropNotInStyle` | Removed - wrong model |
 | Per-widget applicability (`HintInapplicableStyleKey`, `HintInapplicableTransitionProp`) | Future |
 
@@ -856,7 +854,7 @@ A style key can be valid globally (in **`STYLE_PROP`** or **`TRANSITION_PROP`**)
 | **Transition transport** | **TS:** `result.transition`; **`index.ts`** -> **`payload.transition`**. **C++:** `setTransition` when array. Slot 3 string today; numeric index planned (P2) |
 | **Pipe migration** | All pipes on **`result.batch`**; **`style_migration_check.py`** green |
 | **Batch file layout** | Single TU: **`style.cpp`** (batch dispatch + 9 CSS handler composites); no `style_batch.cpp`, no **`StyleManager::styles`** |
-| **transition-property ids** | **`TRANSITION_PROP`** + **`ResolveTransitionProperties(style)`** -> **`{ properties, hints }`**; interim timing validate in **`trans.ts`**. Per-widget applicability: [future](#per-component-style-applicability-future) |
+| **transition-property ids** | **`TRANSITION_PROP`** + **`ResolveTransitionProperties(style)`** -> **`{ properties, hints }`**; append-all valid ids (LVGL dedupes); interim timing validate in **`trans.ts`**. Per-widget applicability: [future](#per-component-style-applicability-future) |
 | **transition-timing-function** | User CSS stays string; target: codegen **`ResolveTransitionTimingFunction()`** + numeric slot 3 ([Transition timing functions](#transition-timing-functions)) |
 
 ---
@@ -928,11 +926,11 @@ TS-only changes (`prop.ts`, pipes, gen) do not need native rebuild unless `lv_co
 
 | File | Role |
 |------|------|
-| `lv_style_prop.ts` | Generated: `STYLE_PROP`, `TRANSITION_PROP`, `TRANSITION_TYPO_HINTS`, `PROP_VALUE_KIND` |
-| `style_prop_helpers.ts` | **`ResolveTransitionProperties`** (+ generated **`ResolveTransitionTimingFunction`** planned P2) |
+| `lv_style_prop.ts` | Generated: `STYLE_PROP`, `TRANSITION_PROP`, `TRANSITION_TYPO_HINTS`, `PROP_VALUE_KIND` (+ **`TRANSITION_TIMING_*`** planned P2) |
 | `style/index.ts` | `nativeSetStyle({ batch, transition? }, styleType, isInit)` |
 | `prop.ts` | `StyleTransformResult` + batch API (`Process*Prop`, `CompactStylePropBatch`) |
-| `pipe/trans.ts` | Batch transforms; **`ResolveTransitionProperties`**; interim **`ResolveTransitionTimingFunction`**; **`result.transition`** |
+| `pipe/trans.ts` | **`ResolveTransitionProperties`** (inline typo/unknown hints); batch transforms; interim **`ResolveTransitionTimingFunction`**; **`result.transition`** |
+| `pipe/scroll.ts` | Handler **`scroll`** batch; **`IsNullish`** guards; **`style_keys`** map key types |
 | `lvgljs.d.ts` | `StylePayload`, `StylePropBatch`, `StylePropTransition` |
 | `comp.cpp` / `comp.hpp` | `setStyle`: `payload.batch` + optional `payload.transition` |
 | `render_bootstrap.cpp` | `NativeStyleInit` after LVGL / `lv_conf` init |
