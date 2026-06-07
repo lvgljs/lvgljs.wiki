@@ -21,7 +21,7 @@ yarn run gen:all
 | Slot symbols | Combined manifest symbol lists on alias |
 | Source | `properties[alias].x-lv-style-prop-source` (`style.cpp`, `post.ts`, `trans.ts`, `manual`) |
 
-**Matched tokens:** 80 | **Origins:** direct 52, component 15, fallback 13 | **Manual alias yes:** 17
+**Matched tokens:** 80 | **Origins:** direct 51, component 15, fallback 14 | **Manual alias yes:** 17
 
 ## Matched tokens
 
@@ -57,7 +57,7 @@ yarn run gen:all
 | 28 | `background-image-opacity` | `BG_IMG_OPA` | component | `background-opacity` | no | 2 | BG_OPA, BG_IMG_OPA | style.cpp |
 | 29 | `background-image-recolor` | `BG_IMG_RECOLOR` | fallback | `background-recolor` | yes | 1 | BG_IMG_RECOLOR | manual |
 | 30 | `background-image-recolor-opacity` | `BG_IMG_RECOLOR_OPA` | fallback | `background-recolor-opacity` | yes | 1 | BG_IMG_RECOLOR_OPA | manual |
-| 31 | `background-image-tiled` | `BG_IMG_TILED` | direct | `background-image-tiled` | yes | 1 | BG_IMG_TILED | manual |
+| 31 | `background-image-tiled` | `BG_IMG_TILED` | fallback | `background-tiled` | yes | 1 | BG_IMG_TILED | manual |
 | 32 | `border-color` | `BORDER_COLOR` | direct | `border-color` | no | 1 | BORDER_COLOR | style.cpp |
 | 33 | `border-opacity` | `BORDER_OPA` | direct | `border-opacity` | no | 1 | BORDER_OPA | style.cpp |
 | 34 | `border-width` | `BORDER_WIDTH` | direct | `border-width` | no | 1 | BORDER_WIDTH | style.cpp |
@@ -119,6 +119,7 @@ yarn run gen:all
 
 ## Notes
 
+- **Fallback recolor pairs** (LVGL `*-image-*` token, short author key): `img-recolor` -> `recolor`, `img-recolor-opacity` -> `recolor-opacity`; background mirror: `background-image-recolor` -> `background-recolor`, `background-image-recolor-opacity` -> `background-recolor-opacity`. Same pattern: `background-image-tiled` -> `background-tiled`.
 - **Manual yes** on a **component** row: virtual comp keys (`align`, `transition`) with hand-written `x-lv-style-prop`.
 - **Manual no** on **component** rows: multi-slot keys with `x-lv-style-prop-manual` extras (`opacity`, `background-opacity`) or auto-scanned virtual keys (`transform`).
 - **Manual no** on **direct** rows with `x-lv-style-prop-source: post.ts`: `background-image`, `arc-image` (post.ts -> comp.setXxx -> lv_style_set_*).
