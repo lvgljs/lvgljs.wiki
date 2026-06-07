@@ -167,7 +167,7 @@ Build `userInputKeys: Set<string>` - the only keys that may appear in `scripts/s
 
 Sources (in priority order):
 
-1. **`src/render/react/core/style/pipe/*.ts`** - `export type *StyleType` property names and processor maps; in `trans.ts`, also runtime user keys (`transition-property`, `transition-duration`, `transition-timing-function`, `transition-delay`) and **`transitionProperty` object keys** as the allowed enum for `transition-property` (comma-separated)
+1. **`src/render/react/core/style/pipe/*.ts`** - `export type *StyleType` property names, processor maps, and enum/map sources (see [Enum, map, and grammar sources](#enum-map-and-grammar-sources))
 2. **`post.ts`** - user-writable side-effect keys (`background-image`, `arc-image`) even when absent from a `*StyleType`
 3. **`doc/style/*.md`** - validation target only; doc-only keys become drift warnings until added to pipes or `post.ts`
 4. **`test/**`, `demo/**`** - optional; style literals for `x-examples`, `x-demo` links, and undocumented-key hints (`confidence: "test"` | `"demo"`)
@@ -186,18 +186,52 @@ Parse each `src/render/react/core/style/pipe/*.ts`:
 |---------|---------|
 | `export type XxxStyleType = { ... }` | User-facing keys + TS unions |
 | `const obj = { key: ProcessXxx }` | Keys + processor (`ProcessPx`, `ProcessEnum`, ...) |
-| `const flexAlignObj = { ... }` | Enum value maps |
+| `const flexAlignObj = { ... }` | Enum value maps (e.g. flex/grid align objects) |
 | `const transitionProperty = { ... }` | Allowed values for `transition-property` (object keys; comma-separated at runtime) |
 | `const timing_function = [...]` | Allowed values for `transition-timing-function` |
+| `const transformSupportKeys = [...]` | Allowed function names inside `transform` shorthand |
+| `style["key"]` without `*StyleType` field | Runtime user keys to register (e.g. `transition-*` in `trans.ts`) |
 | `if (style.display !== "flex")` | Conditional applicability |
 | `StyleAppendProp*` / batch append sites | Internal wire targets (`x-internalWire` in catalog, not schema properties) |
 
 Also scan:
 
 - `post.ts` - `background-image`, `arc-image` (URL/path/symbol; side-effect props)
-- `symbol.ts` - built-in symbol enum for image props
-- `trans.ts` - `transformSupportKeys` and `transform` shorthand grammar; `transition-property` / `transition-duration` / `transition-timing-function` / `transition-delay` user keys; **`transitionProperty` keys** -> `transition-property` enum; `timing_function` -> `transition-timing-function` enum; composite wire to internal `transition`
+- `symbol.ts` - `BUILT_IN_SYMBOL` keys for symbol image values
+- `color.ts` - `builtinColor` keys for `ColorType` / `ProcessColor` props
+- `trans.ts` - see [Enum, map, and grammar sources](#enum-map-and-grammar-sources)
 - `prop.ts` - batch prop IDs and `PROP_VALUE_KIND` when generated
+
+### Enum, map, and grammar sources
+
+Scan `pipe/*.ts`, `post.ts`, `symbol.ts`, and `color.ts` for named maps/arrays and inline `ProcessEnum({...})` literals. Prefer **map/array keys** over `*StyleType` unions when they disagree (runtime lookup is authoritative).
+
+| File | Symbol | User property | Schema use |
+|------|--------|---------------|------------|
+| `trans.ts` | `transitionProperty` | `transition-property` | `enum` tokens (comma-separated string) |
+| `trans.ts` | `timing_function` | `transition-timing-function` | `enum` |
+| `trans.ts` | `transformSupportKeys` | `transform` | allowed `name(...)` functions in shorthand string |
+| `flex.ts` | `flexAlignObj` | `justify-content`, `align-items`, `align-content` | `enum` (cross-check `FlexStyleType` unions) |
+| `flex.ts` | `flexFlowObj` | (internal) | catalog `x-internalWire` only; composite `${direction}_${wrap}` -> `flex-flow` |
+| `grid.ts` | `gridJustifyContentObj` | `justify-content` (grid) | `enum` |
+| `grid.ts` | `gridAlignItemsObj` | `align-items` (grid) | `enum` |
+| `grid.ts` | `gridChildJustifySelfObj` | `justify-self` | `enum` |
+| `grid.ts` | `gridChildAlignSelfObj` | `align-self` | `enum` |
+| `grid.ts` | `FR_REG`, `GRID_CONTENT` | `grid-template-columns`, `grid-template-rows` | token grammar: px, `auto`, `<n>fr` |
+| `scroll.ts` | `ProcessEnum` in `obj` | `overflow`, `overflow-scrolling`, `scroll-dir`, `scroll-snap-x/y` | `enum` from inline map keys |
+| `text.ts` | `ProcessEnum` in `obj` | `text-overflow`, `text-align`, `text-decoration` | `enum` from inline map keys |
+| `text.ts` | `builtInFontList` | `font-size` | snapped even px sizes (quantized to list) |
+| `pos.ts` | `ProcessEnum` in `obj` | `position` | `enum`: `absolute`, `fixed` |
+| `border.ts` | `ProcessEnum` in `obj` | `border-side` | `enum` from inline map keys |
+| `background.ts` | `ProcessEnum` in `obj` | `background-grad-color-dir` | `enum`: `none`, `vertical`, `horizontal` |
+| `padding.ts` | shorthand splitter | `padding` | 1-4 value CSS shorthand -> side keys |
+| `color.ts` | `builtinColor` | any `ColorType` prop | named color `enum` + `#hex` / `rgb()` |
+| `symbol.ts` | `BUILT_IN_SYMBOL` | `background-image`, `arc-image` (via `post.ts`) | symbol name `enum` + URL/path |
+
+Runtime user keys absent from `*StyleType` but handled in pipe/post code:
+
+- `trans.ts` - `transition-property`, `transition-duration`, `transition-timing-function`, `transition-delay`, `transform-origin`
+- `post.ts` - `background-image`, `arc-image`
 
 ---
 
@@ -210,7 +244,13 @@ Also scan:
 | `ProcessEnum({...})` | `enum` from object keys |
 | `transitionProperty` keys (`trans.ts`) | `transition-property`: comma-separated string; each token must be a key of `transitionProperty` |
 | `timing_function` (`trans.ts`) | `transition-timing-function`: `enum` from array |
-| `ProcessColor` / `ColorType` | builtin color names + `#hex` + `rgb()` |
+| `transformSupportKeys` (`trans.ts`) | `transform`: shorthand string; function names from array |
+| `flexAlignObj` / grid `*Obj` maps | respective align props: `enum` from object keys |
+| `builtinColor` (`color.ts`) | `ColorType`: named color `enum` + `#hex` + `rgb()` |
+| `BUILT_IN_SYMBOL` (`symbol.ts`) | `background-image`, `arc-image`: symbol name `enum` + URL/path |
+| `builtInFontList` (`text.ts`) | `font-size`: number or `"<n>px"` snapped to allowed sizes |
+| `padding` shorthand (`padding.ts`) | `number` or 1-4 token string |
+| `ProcessColor` / `ColorType` | defers to `builtinColor` + `#hex` + `rgb()` |
 | `ProcessScale` | `number` (0-1 semantic) |
 | `ProcessDeg` | `number` or `"<n>deg"` |
 | `NormalizeTime` | `number` or `"<n>ms" \| "<n>s"` |
@@ -226,7 +266,7 @@ Document composite / non-passthrough mappings in **`scripts/style-catalog.json` 
 | User key (writable) | Internal wire (not user-facing) | Notes |
 |---------------------|---------------------------------|-------|
 | `flex-direction` + `flex-wrap` | `flex-flow` (bitmask) | Combined in `FlexStyle` |
-| `grid-template-columns/rows` | `grid-template` (array) | Parsed string -> array |
+| `grid-template-columns/rows` | `grid-template` (array) | Parsed string -> array; tokens: px, `auto`, `<n>fr` (`FR_REG`) |
 | `transform` | batch transform props | Parsed from CSS string in `trans.ts` (`transformSupportKeys`) |
 | `transition-property` + `transition-duration` + `transition-timing-function` + `transition-delay` | `transition` (tuple) | `TransStyle` in `trans.ts`; property tokens resolved via `transitionProperty` |
 | `width` / `height` / `left` / `top` with `%` | `${key}_pct` | `ProcessPxOrPercent` in `util.ts` -> `StyleManager::styles`; user writes `width: "50%"` |
@@ -324,7 +364,7 @@ Grep `test/**` and `demo/**` for style object literals; attach as `x-examples` a
 2. **Internal middleware** - pipe batch wire and `StyleManager::styles`; must not appear in user schema
 3. **Conditional keys** - flex/grid require `display`
 4. **Component parts** - `STYLE_TYPE.PART_*` on Arc, Chart, ProgressBar, etc.
-5. **Shorthand grammars** - `transform` string; `transition-*` keys (allowed property tokens from `transitionProperty`, not `TransStyleType` alone)
+5. **Shorthand grammars** - `transform` (`transformSupportKeys`); `transition-*` (`transitionProperty`, `timing_function`); `padding` shorthand; grid template tokens
 6. **Doc/code mismatches** - grid child props; flex `align-content` default vs type union
 
 ---
