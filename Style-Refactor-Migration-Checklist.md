@@ -10,11 +10,11 @@ Phases are additive until [Batch-only native API](#batch-only-native-api). See [
 |---|-----|-------|-------|--------|
 | 1 | `style-prerequisites` | [Style prerequisites](#style-prerequisites) | Manifest, codegen, `LV_STYLE_CSS_*` extend, CI gate | Done |
 | 2 | `style-batch-bridge` | [Batch bridge](#batch-bridge) | `prop.ts` batch API + C++ batch in `style.cpp` + payload `nativeSetStyle` | Done |
-| 3 | `style-native-pipes` | [Native pipe migration](#native-pipe-migration) | Native-route pipe batch migration | Partial |
-| 4 | `style-handler-pipes` | [Handler pipe migration](#handler-pipe-migration) | Handler-route pipes -> `Process*Prop` / batch | Not started |
-| 5 | `style-transition-property-improve` | [Transition-property improvements](#transition-property-improvements) | **`trans.ts`**: side channel, transform batch, timing wire, smoke | Partial |
-| 6 | `style-batch-only` | [Batch-only native API](#batch-only-native-api) | Drop string dispatch and `payload.old` | Partial |
-| 7 | `style-optional-cleanup` | [Optional cleanup](#optional-cleanup) | Optional shrink/cleanup | Not started |
+| 3 | `style-native-pipes` | [Native pipe migration](#native-pipe-migration) | Native-route pipe batch migration | Done |
+| 4 | `style-handler-pipes` | [Handler pipe migration](#handler-pipe-migration) | Handler-route pipes -> `Process*Prop` / batch | Done |
+| 5 | `style-transition-property-improve` | [Transition-property improvements](#transition-property-improvements) | **`trans.ts`**: side channel, transform batch, resolver hints, smoke | Done |
+| 6 | `style-batch-only` | [Batch-only native API](#batch-only-native-api) | Drop string dispatch and `payload.old` | Done |
+| 7 | `style-optional-cleanup` | [Optional cleanup](#optional-cleanup) | Grid/font pure batch, rename handlers, drop `CompSetFontSize1` | Done |
 
 - [Style prerequisites](#style-prerequisites)
 - [Batch bridge](#batch-bridge)
@@ -220,7 +220,7 @@ Replace `ProcessPx` / `ProcessPxOrPercent` -> `ProcessCoordProp(batch, STYLE_PRO
 
 ## Optional cleanup
 
-Grid/font pure batch, rename `CompSetTextOverFLow`, drop `CompSetFontSize1`, shrink typo-hint maps, dev warning for unknown style keys. All **`trans.ts`** work: [Transition-property improvements](Style-System-Refactor#transition-property-improvements) - **done**. Per-component applicability: [TODO](TODO#per-component-style-applicability).
+Grid/font pure batch, rename `CompSetTextOverFLow`, drop `CompSetFontSize1` - **done**. All **`trans.ts`** work: [Transition-property improvements](Style-System-Refactor#transition-property-improvements) - **done**. Dev hints (unknown style keys, per-component applicability): [TODO](TODO).
 
 ---
 

@@ -22,7 +22,7 @@ Editing rules: [Home - Plan conventions](Home#plan-conventions) (no Changes sect
 | 4 | `style-handler-pipes` | [Handler pipe migration](#handler-pipe-migration) | Handler-route pipes -> `Process*Prop` / batch | Done |
 | 5 | `style-transition-property-improve` | [Transition-property improvements](#transition-property-improvements) | **`trans.ts`**: side channel, transform batch, resolver hints, smoke | Done |
 | 6 | `style-batch-only` | [Batch-only native API](#batch-only-native-api) | Drop string dispatch and `payload.old` | Done |
-| 7 | `style-optional-cleanup` | [Optional cleanup](#optional-cleanup) | Grid/font pure batch, rename handlers, typo-map shrink, unknown-key warnings | Not started |
+| 7 | `style-optional-cleanup` | [Optional cleanup](#optional-cleanup) | Grid/font pure batch, rename handlers, drop `CompSetFontSize1` | Done |
 
 Phases are additive until [Batch-only native API](#batch-only-native-api).
 
@@ -30,7 +30,7 @@ Phases are additive until [Batch-only native API](#batch-only-native-api).
 
 ## Current status
 
-**[Style prerequisites](#style-prerequisites)** through **[Transition-property improvements](#transition-property-improvements)** are complete. All **16 / 16** pipes use **`Process*Prop`** / **`StyleAppendProp*`** from **`prop.ts`**. **`trans.ts`** hosts **`ResolveTransitionProperties`**, interim **`ResolveTransitionTimingFunction`**, **`result.transition`**, and batch transforms. C++ **`CompSetTransition`** forwards **`transition-delay`**. **Next (in plan):** [Optional cleanup](#optional-cleanup). **Deferred:** [TODO](TODO) (numeric timing wire, per-component applicability).
+**[Style prerequisites](#style-prerequisites)** through **[Optional cleanup](#optional-cleanup)** are complete. All **16 / 16** pipes use **`Process*Prop`** / **`StyleAppendProp*`** from **`prop.ts`**. **`trans.ts`** hosts **`ResolveTransitionProperties`**, interim **`ResolveTransitionTimingFunction`**, **`result.transition`**, and batch transforms. C++ **`CompSetTransition`** forwards **`transition-delay`**. **Deferred:** [TODO](TODO) (numeric timing wire, unknown style keys, per-component applicability).
 
 Verify from repo root:
 
@@ -685,7 +685,7 @@ Deferred: [TODO](TODO).
 
 ## Optional cleanup
 
-Grid/font pure batch, rename `CompSetTextOverFLow`, drop `CompSetFontSize1`, shrink typo-hint maps, dev warning for unknown style keys. All **`trans.ts`** work: [Transition-property improvements](#transition-property-improvements) - **done**. Per-component applicability: [TODO](TODO#per-component-style-applicability).
+Grid/font pure batch, rename `CompSetTextOverFLow`, drop `CompSetFontSize1` - **done**. All **`trans.ts`** work: [Transition-property improvements](#transition-property-improvements) - **done**. Dev hints (unknown style keys, per-component applicability): [TODO](TODO).
 
 ### Pipe migration gates
 
@@ -727,7 +727,7 @@ Grid/font pure batch, rename `CompSetTextOverFLow`, drop `CompSetFontSize1`, shr
 | After [Handler pipe migration](#handler-pipe-migration) | Listed handler pipes on batch - **done** |
 | After [Batch-only native API](#batch-only-native-api) | No string dispatch; **`nativeSetStyle({ batch, transition? }, ...)`** - **done** |
 | After [Transition-property improvements](#transition-property-improvements) | Resolver, docs, smoke demos (**`test/style/transition`**, **`2-4`**, **`test/button/1-2`**) - **done**; deferred items in [TODO](TODO) |
-| After [Optional cleanup](#optional-cleanup) | Grid/font pure batch, handler renames, typo-map shrink, unknown-key warnings - **not started** |
+| After [Optional cleanup](#optional-cleanup) | Grid/font pure batch, handler renames, drop `CompSetFontSize1` - **done**; dev hints in [TODO](TODO) |
 
 ---
 

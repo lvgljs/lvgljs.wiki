@@ -12,7 +12,7 @@ Development plans, migration guides, and repeat tasks for the lvgljs project.
 
 ## TODO
 
-Work **outside** active plans until explicitly pulled in: [TODO](TODO) (transition timing numeric wire, per-component style applicability, and other deferrals from [Style System Refactor](Style-System-Refactor)).
+Work **outside** active plans until explicitly pulled in: [TODO](TODO) (transition timing numeric wire, unknown style keys, per-component applicability, and other deferrals from [Style System Refactor](Style-System-Refactor)).
 
 ## Repeat tasks
 

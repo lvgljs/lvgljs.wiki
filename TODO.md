@@ -27,6 +27,25 @@ Canonical path in the main repo: **`doc/wiki/TODO.md`** (this file; edit here an
 
 **Docs:** update `doc/style/transition.md` when slot 3 is numeric (wire format note only).
 
+## Unknown style object keys (global registry)
+
+**Status:** Not started
+
+**Goal:** Dev hints when a top-level style object key is not in the manifest registry (typos, removed keys, e.g. `background-colr`, `widht`).
+
+**Today:** Unknown keys are silently ignored by pipes. **`transition-property`** token typos/unknowns are handled in **`ResolveTransitionProperties`** (plan done). Top-level style keys have no dev feedback.
+
+**Distinction from [Per-component style applicability](#per-component-style-applicability):** this checks the **global** registry; per-component checks whether a **valid** key is meaningless on a given widget type.
+
+**Steps:**
+
+1. **Manifest** - optional `style_input_keys` for pipe-only inputs not listed as `props[].css` (e.g. `grid-template-columns`, `grid-child`, `justify-self`, `align-self`, grid child position/span keys).
+2. **Codegen** - emit **`STYLE_INPUT_KEYS`** (`Set`) from manifest `props[].css` + `style_input_keys`.
+3. **Wire** - early scan in **`StyleSheet.transform`**; **`console.warn`** per unknown key (dev only).
+4. **Follow-up** - unify hint formatting with per-component helpers when those land.
+
+**Reference:** reverted prototype in main-repo commit `cf4f385` (reverted by `cfceebc`).
+
 ## Per-component style applicability
 
 **Status:** Not started
