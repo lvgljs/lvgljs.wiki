@@ -42,6 +42,8 @@ git push origin master
 
 Pages appear on GitHub at https://github.com/lvgljs/lvgljs/wiki
 
+**Cursor rules:** `.cursor/rules` in the main repo is a **symlink** to `doc/wiki/rules/`. Single source of truth - edit and commit rules only in the wiki repo (`doc/wiki/rules/*.mdc`), not a separate copy under `.cursor/`.
+
 ## Wiki links
 
 Use these rules for every page under `doc/wiki/`:
