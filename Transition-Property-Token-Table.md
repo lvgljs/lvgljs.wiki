@@ -180,4 +180,4 @@ Compares manifest slots on `x-manual: yes` properties vs what the pipe/cpp/post/
 - **Manual no** on **direct** rows with `x-lv-style-prop-source: post.ts`: `background-image`, `arc-image` (post.ts -> comp.setXxx -> lv_style_set_*).
 - **Manual yes** on **direct** rows: Batch 3 schema-only keys (not wired in pipe/cpp yet).
 
-See also: [Transition Property Mapping Plan](Transition-Property-Mapping-Plan), [Style Relationship Check Plan](Style-Relationship-Check-Plan).
+See also: [Style Relationship Check Plan](Style-Relationship-Check-Plan).

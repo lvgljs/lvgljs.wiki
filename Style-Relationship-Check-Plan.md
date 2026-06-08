@@ -2,7 +2,7 @@
 
 Script (or script pair) to analyze relationships between **StyleProps**, style **pipe output**, C++ **StyleManager::styles**, legacy **`transitionProperty`** base IDs in `trans.ts`, and **`lv_style_prop_t`** via `lv_conf.ts`.
 
-Related: [Transition Property Mapping Plan](Transition-Property-Mapping-Plan), [Style System Refactor](Style-System-Refactor), [Transition Property Token Table](Transition-Property-Token-Table).
+Related: [Style System Refactor](Style-System-Refactor), [Transition Property Token Table](Transition-Property-Token-Table).
 
 After every edit to this plan, run from repo root:
 

@@ -8,12 +8,10 @@ Development plans, migration guides, and repeat tasks for the lvgljs project.
 |------|-------------|
 | [Style System Refactor](Style-System-Refactor) | Numeric batch channel for all style properties; phased removal of string dispatch |
 | [Style Refactor Migration Checklist](Style-Refactor-Migration-Checklist) | Phase checkboxes (`style-*` IDs), verification commands, smoke matrix |
-| [Style Schema Collector Plan](Style-Schema-Collector-Plan) | Script + agent pipeline to build JSON Schema for valid CSS style keys/values from `doc/style/` and `src/render/react/` |
 | [Bridge & Component Alignment Plan](Bridge-&-Component-Alignment-Plan) | Keep TS bridge, React wrappers, and C++ `*_wrap.cpp` bindings in sync |
-| [Transition Property Mapping Plan](Transition-Property-Mapping-Plan) | List-based `x-lv-style-prop` rules for transition tokens; batches to clear `origin: none` |
 | [Style Relationship Check Plan](Style-Relationship-Check-Plan) | Phase 1: `transitionProperty` vs `lv_style.h` (v8.2 / v8.3 / v9.0); full StyleProps / pipe / C++ / `lv_conf` audit |
 
-Related style plans: [Style Relationship Check Plan](Style-Relationship-Check-Plan) (LVGL enum compare) complements [Transition Property Mapping Plan](Transition-Property-Mapping-Plan), [Style System Refactor](Style-System-Refactor), and [Transition Property Token Table](Transition-Property-Token-Table).
+Related style plans: [Style Relationship Check Plan](Style-Relationship-Check-Plan) (LVGL enum compare) complements [Style System Refactor](Style-System-Refactor) and [Transition Property Token Table](Transition-Property-Token-Table).
 
 ## TODO
 
