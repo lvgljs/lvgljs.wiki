@@ -130,6 +130,38 @@ yarn run gen:all
 | 16 | `transition` | `TRANSITION` | component | `transition` | yes | 2 | TRANSITION, TRANSITION | manual |
 | 17 | `blend-mode` | `BLEND_MODE` | direct | `blend-mode` | yes | 1 | BLEND_MODE | manual |
 
+## Manual property audit (scanner with `x-manual` disabled)
+
+Compares manifest slots on `x-manual: yes` properties vs what the pipe/cpp/post/trans scanner finds when `x-manual` is ignored.
+
+| # | Property | Manifest slots | Scanner slots | Verdict |
+|---:|---|---|---|---|
+| 1 | `align` | ALIGN, ALIGN | - | ok-schema-only |
+| 2 | `animate-speed` | ANIM_SPEED | - | ok-schema-only |
+| 3 | `background-dither-mode` | BG_DITHER_MODE | - | ok-schema-only |
+| 4 | `background-grad` | BG_GRAD | - | ok-schema-only |
+| 5 | `background-grad-stop` | BG_GRAD_STOP | - | ok-schema-only |
+| 6 | `background-main-stop` | BG_MAIN_STOP | - | ok-schema-only |
+| 7 | `background-recolor` | BG_IMG_RECOLOR | - | ok-schema-only |
+| 8 | `background-recolor-opacity` | BG_IMG_RECOLOR_OPA | - | ok-schema-only |
+| 9 | `background-tiled` | BG_IMG_TILED | - | ok-schema-only |
+| 10 | `base-dir` | BASE_DIR | - | ok-schema-only |
+| 11 | `blend-mode` | BLEND_MODE | - | ok-schema-only |
+| 12 | `border-post` | BORDER_POST | - | ok-schema-only |
+| 13 | `clip-corner` | CLIP_CORNER | - | ok-schema-only |
+| 14 | `color-filter-dsc` | COLOR_FILTER_DSC | - | ok-schema-only |
+| 15 | `line-dash-gap` | LINE_DASH_GAP | - | ok-schema-only |
+| 16 | `line-dash-width` | LINE_DASH_WIDTH | - | ok-schema-only |
+| 17 | `transition` | TRANSITION, TRANSITION | - | ok-schema-only |
+
+**Verdict key:**
+- `ok-schema-only`: Scanner finds nothing; `x-manual` correct (not wired in pipe/cpp).
+- `review-unset-x-manual`: Scanner matches manifest; consider `x-manual: false`.
+- `ok-manual-extra`: Manifest has extra slots vs scanner (virtual/repeat symbols).
+- `review-scanner-extra`: Scanner finds slots missing from manifest; fix manifest or wiring.
+- `mismatch`: Manifest and scanner disagree; review both.
+
+
 ## Unmatched legacy tokens (intentional `none`)
 
 | Token | Notes |
@@ -148,4 +180,4 @@ yarn run gen:all
 - **Manual no** on **direct** rows with `x-lv-style-prop-source: post.ts`: `background-image`, `arc-image` (post.ts -> comp.setXxx -> lv_style_set_*).
 - **Manual yes** on **direct** rows: Batch 3 schema-only keys (not wired in pipe/cpp yet).
 
-See also: [Transition-Property-Mapping-Plan.md](Transition-Property-Mapping-Plan.md).
+See also: [Transition Property Mapping Plan](Transition-Property-Mapping-Plan), [Style Relationship Check Plan](Style-Relationship-Check-Plan).

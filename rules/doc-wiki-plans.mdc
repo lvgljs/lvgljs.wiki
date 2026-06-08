@@ -1,0 +1,16 @@
+---
+description: Put development plans under doc/wiki and follow wiki conventions
+globs: doc/**/*.md
+alwaysApply: true
+---
+
+# doc/wiki plans
+
+When creating or moving **plans**, **migration guides**, or **wiki-style dev docs**:
+
+1. **Location:** `doc/wiki/<Title-Case-With-Hyphens>.md` only - never `doc/dev/` or ad-hoc paths.
+2. **Index:** Add a row to `doc/wiki/Home.md` (Plans, TODO, or Repeat tasks).
+3. **Format:** Match sibling wiki plans - title `# ... Plan`, **Phases** table (`#`, `ID`, `Title`, `Focus`, `Status`), linked sections, related pages, checklist. See `doc/wiki/Home.md#plan-conventions`.
+4. **Normalize:** After edits, run `python scripts/normalize_markdown.py --root doc/wiki`.
+
+Cross-link wiki pages without `.md` (e.g. `[Style System Refactor](Style-System-Refactor)`).
