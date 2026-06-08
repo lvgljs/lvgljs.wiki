@@ -1,6 +1,6 @@
 # Style relationship check - plan
 
-Generate a **valid style relationship report**: every **style_type key** (primary) traced through pipe, internal **cppKey** routing, `lv_style_set_*`, `lv`, and `transition`, classified as **REAL**, **VIRTUAL**, or **ERROR**.
+Generate a **valid style relationship report**: every **style_type key** (primary) traced through pipe, internal **cppKey** routing, `lv_style_set_*`, `lv`, and `transition`, classified as **REAL**, **VIRTUAL**, **ERROR**, or **UNUSED** (orphan cppKeys).
 
 **Prerequisite (done):** [transition_lvgl_compare.json](transition_lvgl_compare.json) - one-to-one `trans_key` <-> `LV_STYLE_*` for v8.3.0 baseline (84/84 matched). Generator: `doc/wiki/transition_lvgl_compare.py`.
 
@@ -21,28 +21,35 @@ Use ASCII `->` / `<->` in wiki text (see `scripts/normalize_common.py`).
 One script produces a report developers can trust:
 
 - Shows the full chain per **style_type key** (`key` -> internal `cppKey`(s) -> `lv` -> `transition`). cppKey is implementation detail, not the user-facing name.
-- Classifies each row **REAL**, **VIRTUAL**, or **ERROR** using the classifier below.
+- Classifies each primary row **REAL**, **VIRTUAL**, or **ERROR**; orphan C++ handlers as **UNUSED**.
 - Does **not** re-derive transition <-> LVGL at check time; reads `transition_lvgl_compare.json` only.
-- Fails CI on stale output, compare JSON mismatches, or any **ERROR** row; does **not** fail on VIRTUAL rows.
+- Fails CI on stale output, compare JSON mismatches, or any **ERROR** row; does **not** fail on VIRTUAL or **UNUSED** rows.
 
 ---
 
-## REAL / VIRTUAL / ERROR classifier
+## REAL / VIRTUAL / ERROR / UNUSED classifier
 
 ### Full picture
 
-**One report row per style_type key.** cppKey is an internal routing name (pipe + C++), never the user-facing identity.
+**Primary rows:** one per style_type key. **Supplementary rows:** one per orphan cppKey. cppKey is an internal routing name (pipe + C++), never the user-facing identity.
 
 ```text
 style_type key -> pipe -> internal cppKey(s) -> lv_style_set_* -> lv -> transition
                               |                       |                    ^
                               v                       v                    |
                          style_pipe_map.json     style/**/*.cpp     transition_lvgl_compare.json
+
+C++ map key not in claimed-cppKeys union (any style_type parent)
+                              |
+                              v
+                           UNUSED
 ```
 
 ### Classifier flow
 
-Test for **ERROR** first, then **REAL**. If neither, it is **VIRTUAL**.
+**Primary rows** (one per style_type key): test **ERROR** first, then **REAL**. If neither, **VIRTUAL**.
+
+**Supplementary rows** (one per orphan cppKey): any C++ map key not in the claimed-cppKeys union -> **UNUSED**.
 
 ```text
                           style_type key
@@ -62,17 +69,30 @@ Test for **ERROR** first, then **REAL**. If neither, it is **VIRTUAL**.
                                |              |
                                v              v
                              REAL          VIRTUAL
+
+        C++ StyleManager key not in claimed-cppKeys union
+                                |
+                                v
+                             UNUSED
 ```
 
 ### Status meaning
 
-Only **ERROR** and **REAL** have positive definitions. **VIRTUAL is everything else** (the default).
+**ERROR**, **REAL**, and **UNUSED** have positive definitions. **VIRTUAL** is the default for wired style_type keys that are not ERROR and not REAL.
 
 | Status | Definition | Fails CI |
 |--------|------------|:--------:|
-| **ERROR** | Wiring broken: no internal cppKey for the key at all, or a redirect/fan-out names a cppKey not in the C++ map (no instance today; guard) | Yes |
+| **ERROR** | Wiring broken: no internal cppKey for the style_type key at all, or a redirect/fan-out names a cppKey not in the C++ map | Yes |
 | **REAL** | Every internal cppKey has exactly 1 `lv_style_set_*`, all collapse to the **same** baseline `lv_symbol`, and the compare row has `match: true` | No |
-| **VIRTUAL** | **Not ERROR and not REAL.** Anything wired that does not form one clean baseline slot (0 or >=2 setters, extension lv, shorthand with mixed lv, no compare row, `match` false, ...) | No |
+| **VIRTUAL** | **Not ERROR and not REAL.** Wired but not one clean baseline slot (0 or >=2 setters, extension lv, shorthand with mixed lv, no compare row, `match` false, ...) | No |
+| **UNUSED** | C++ map has a cppKey that no style_type key claims (not direct, variant, redirect target, shorthand fan-out, or component branch). Handler exists; pipe never routes to it. | No |
+
+### ERROR vs UNUSED (opposite directions)
+
+| Direction | Status | Meaning |
+|-----------|--------|---------|
+| style_type key -> no cppKey | **ERROR** | User-facing key is unwired |
+| cppKey -> no style_type key | **UNUSED** | C++ handler exists but no style_type parent |
 
 ### Pipe wiring patterns (from code)
 
@@ -81,10 +101,15 @@ Only **ERROR** and **REAL** have positive definitions. **VIRTUAL is everything e
 | **Direct** | style_type name is itself a C++ map key | classify that handler | `column-spacing` (`pos.ts` -> C++ `column-spacing`) |
 | **Redirect** | `foo` -> `bar`; pipe writes `bar`, `bar` in C++ map | status from `bar`'s handler | `flex-direction`, `flex-wrap` -> `flex-flow` (`flex.ts`) |
 | **Variant (same lv)** | pipe writes one of several cppKeys at runtime, all hit the **same** setter/lv | REAL (collapses to one lv) | `width`/`width_pct`, `left`/`left_pct` (`ProcessPxOrPercent`, `util.ts`); `font-size`/`font-size-1` (`text.ts` comp branch) |
+| **Component branch** | same style_type key writes different cppKeys by `compName` | variants under parent key; not UNUSED | `opacity` -> `opacity` or `img-opacity` (`opacity.ts`); `transform` -> `scale`/`img-scale`/`chart-scaleX` (`trans.ts`) |
+| **Composite redirect** | several style_type keys feed one cppKey | parent keys list shared cppKey | `grid-template-columns` + `grid-template-rows` -> `grid-template`; grid `justify-content`/`align-items` -> `grid-align` (`grid.ts`) |
 | **Shorthand (diff lv)** | one key expands to several cppKeys with **different** lv | VIRTUAL for the shorthand; each side is its own row | `padding` -> `padding-top/right/bottom/left` (`padding.ts`); `transform` -> `translateX/translateY/scale/rotate/...` (`trans.ts` `TransStyle`) |
-| **Unwired** | key in `style_type.ts` but pipe writes no C++ cppKey | ERROR | (none today; guard for a future key that pipe never routes) |
+| **Unwired** | key in `style_type.ts` but pipe writes no C++ cppKey | ERROR | `scroll-dir` (pipe writes it; not in C++ map today) |
+| **Orphan cppKey** | cppKey in C++ map but not in claimed-cppKeys union | UNUSED (supplementary row) | `flex-align` (handler in `style.cpp`; write commented out in `flex.ts`) |
 
 **Variant list (same lv -> REAL):** `width`, `height`, `min-width`, `max-width`, `min-height`, `max-height`, `left`, `top` each pair with their `_pct` cppKey; `font-size` pairs with `font-size-1`.
+
+**Component branch list (claimed under parent, not UNUSED):** `opacity` pairs with `img-opacity`; `transform` pairs with `img-scale`, `img-rotate`, `img-origin`, `chart-scaleX`, `chart-scaleY`.
 
 `transition != key` is just a column difference (`column-spacing` -> transition `padding-column`), not a separate status.
 
@@ -94,13 +119,15 @@ Only **ERROR** and **REAL** have positive definitions. **VIRTUAL is everything e
 
 | Column | Source |
 |--------|--------|
-| key | `style_type.ts` name (one row per key) |
-| cppKeys | internal C++ handlers pipe may write (comma-separated); `-` when none |
+| key | `style_type.ts` name (one primary row per key); `-` for UNUSED supplementary rows |
+| cppKeys | internal C++ handlers pipe may write (comma-separated); orphan handler name on UNUSED rows; `-` when none |
 | lv | collapsed `LV_STYLE_*` when all variants agree; `-` when none or mixed |
 | transition | `trans_key` from `transition_lvgl_compare.json` via `lv` |
-| status | REAL, VIRTUAL, or ERROR |
+| status | REAL, VIRTUAL, ERROR, or UNUSED |
 
 ### Examples the script must emit
+
+**Primary rows:**
 
 | key | cppKeys | lv | transition | status |
 |-----|---------|----|------------|--------|
@@ -108,11 +135,21 @@ Only **ERROR** and **REAL** have positive definitions. **VIRTUAL is everything e
 | `font-size` | `font-size`, `font-size-1` | `LV_STYLE_TEXT_FONT` | `font-size` | REAL |
 | `left` | `left`, `left_pct` | `LV_STYLE_X` | `left` | REAL |
 | `column-spacing` | `column-spacing` | `LV_STYLE_PAD_COLUMN` | `padding-column` | REAL |
+| `opacity` | `opacity`, `img-opacity` | `LV_STYLE_OPA` / `LV_STYLE_IMG_OPA` | `opacity` / `img-opacity` | VIRTUAL |
 | `display` | `display` | - | `display` | VIRTUAL |
 | `flex-direction` | `flex-flow` | `LV_STYLE_FLEX_FLOW` | - | VIRTUAL |
 | `padding` | `padding-top`, `padding-right`, `padding-bottom`, `padding-left` | - | - | VIRTUAL |
 | `padding-top` | `padding-top` | `LV_STYLE_PAD_TOP` | `padding-top` | REAL |
-| `transform` | `translateX`, `translateY`, `scale`, `rotate`, `transform-width`, `transform-height` | - | - | VIRTUAL |
+| `transform` | `translateX`, `translateY`, `scale`, `rotate`, `img-scale`, `img-rotate`, `chart-scaleX`, `chart-scaleY`, `transform-width`, `transform-height`, `img-origin` | - | - | VIRTUAL |
+| `scroll-dir` | `scroll-dir` | - | - | ERROR |
+
+**UNUSED supplementary rows** (`key` `-` = no style_type parent):
+
+| key | cppKeys | lv | transition | status |
+|-----|---------|----|------------|--------|
+| `-` | `flex-align` | `LV_STYLE_FLEX_MAIN_PLACE` | - | UNUSED |
+
+Variant and component-branch cppKeys (`width_pct`, `img-opacity`, `font-size-1`, ...) are **not** UNUSED when listed under a parent style_type key.
 
 ---
 
@@ -134,14 +171,14 @@ extract -> classify -> render
    |          |           |
    |          |           +-> doc/wiki/Style-Relationship-Report.md
    |          |           +-> scripts/style_relationship_report.json
-   |          +-> rows + REAL|VIRTUAL|ERROR
-   +-> rows: key, internal cppKeys[], lv_symbols[]
+   |          +-> rows + REAL|VIRTUAL|ERROR|UNUSED
+   +-> rows: key, internal cppKeys[], lv_symbols[]; claimed union; orphan cppKeys[]
 ```
 
 | Stage | Responsibility |
 |-------|----------------|
-| **extract** | Parse sources; build one row per **style_type key**; collect internal cppKey variant lists from pipe + C++ |
-| **classify** | Collapse variants to `lv`; join `transition_lvgl_compare.json`; apply REAL/VIRTUAL/ERROR rules |
+| **extract** | Parse sources; build one row per **style_type key**; collect internal cppKey lists from pipe + C++; compute claimed-cppKeys union |
+| **classify** | Collapse variants to `lv`; join `transition_lvgl_compare.json`; apply REAL/VIRTUAL/ERROR rules; emit UNUSED for orphan cppKeys |
 | **render** | Single markdown table + JSON; optional appendices |
 
 No intermediate `collected.json` or `style_prop_manifest.json`. Pipe redirects live in `style_pipe_map.json` (explicit, not regex heuristics).
@@ -152,22 +189,30 @@ No intermediate `collected.json` or `style_prop_manifest.json`. Pipe redirects l
 |-------|------|---------|
 | style_type keys | `src/render/react/core/style_type.ts` | all `*StyleType` object keys |
 | pipe output keys | `src/render/react/core/style/pipe/*.ts` | `result[...]` writes, padding keys, pct suffix keys |
-| pipe map | `scripts/style_pipe_map.json` (new) | redirects, variant lists (same lv), shorthand fan-out (diff lv) |
+| pipe map | `scripts/style_pipe_map.json` (new) | redirects, variant lists (same lv), component branches, composite redirects, shorthand fan-out (diff lv) |
 | cppKey handlers | `src/render/native/core/style/**/*.cpp` | StyleManager map key + `lv_style_set_*` symbols per handler |
 | transition hub | `doc/wiki/transition_lvgl_compare.json` | read-only at classify time |
 
-**Collect internal cppKeys** (see [wiring patterns](#pipe-wiring-patterns-from-code) above):
+**Collect internal cppKeys per style_type key** (see [wiring patterns](#pipe-wiring-patterns-from-code) above):
 
 1. **Direct** - style_type name exists in C++ StyleManager map.
-2. **Variants** - percent suffix (`width` + `width_pct` via `ProcessPxOrPercent`); component branches (`font-size` + `font-size-1`).
-3. **Redirect / fan-out** - from pipe source + `style_pipe_map.json`.
+2. **Variants** - percent suffix (`width` + `width_pct` via `ProcessPxOrPercent`); component branches (`font-size` + `font-size-1`, `opacity` + `img-opacity`).
+3. **Redirect / fan-out / composite** - from pipe source + `style_pipe_map.json`.
 
 Every collected cppKey must exist in the C++ map; otherwise **ERROR**.
+
+**Claimed-cppKeys union** (for UNUSED detection):
+
+```text
+claimed = union of all cppKeys listed on every style_type primary row
+orphans = C++ StyleManager keys - claimed
+```
 
 **Row coverage:**
 
 - One primary row per **style_type key** in `style_type.ts`.
-- Internal cppKeys without a style_type parent are not primary rows; list them under the parent key or in appendix only.
+- Variant and component-branch cppKeys belong to the parent style_type row, not separate primary rows.
+- One supplementary row per **orphan cppKey** in `orphans`. Status **UNUSED**; `key` column `-`.
 - Scan **all** `style/**/*.cpp` (e.g. `font/font.cpp` for `font-size` / `font-size-1`).
 
 ### Classify: transition join
@@ -183,11 +228,13 @@ Baseline vs extension: a symbol is **baseline** when it appears as `lv_symbol` i
 
 **Classify per style_type key:** map every internal cppKey to its `lv_symbol`; if all variants share one baseline lv and each handler has exactly 1 setter -> REAL; mixed lv across variants -> VIRTUAL (shorthand); extension lv -> VIRTUAL.
 
+**Classify orphans:** each cppKey in `orphans` -> supplementary row, status **UNUSED**, resolve `lv` from handler when present.
+
 ### Render: report shape
 
-**Main table:** `key | cppKeys | lv | transition | status`
+**Main table:** `key | cppKeys | lv | transition | status` (primary style_type rows, then UNUSED orphan rows)
 
-**Summary line:** `REAL n, VIRTUAL m, ERROR k` | transition `84/84` matched
+**Summary line:** `REAL n, VIRTUAL m, ERROR k, UNUSED u` | transition `84/84` matched
 
 **Appendix - internal cppKeys per lv:** variant groups from code (`width` + `width_pct` -> `LV_STYLE_WIDTH`, `font-size` + `font-size-1` -> `LV_STYLE_TEXT_FONT`, ...).
 
@@ -200,12 +247,12 @@ Baseline vs extension: a symbol is **baseline** when it appears as `lv_symbol` i
 | Phase | Task | Status |
 |-------|------|--------|
 | 0 | `transition_lvgl_compare.json` baseline map | Done |
-| 1 | Add `scripts/style_pipe_map.json` (redirects, variant lists, shorthand fan-out) | Not started |
-| 2 | `extract`: parsers for style_type, pipe, `style/**/*.cpp` | Not started |
-| 3 | `classify`: join compare JSON + REAL/VIRTUAL/ERROR classifier | Not started |
+| 1 | Add `scripts/style_pipe_map.json` (redirects, variants, component branches, composite redirects, shorthand fan-out) | Not started |
+| 2 | `extract`: parsers for style_type, pipe, `style/**/*.cpp`; claimed-cppKeys union | Not started |
+| 3 | `classify`: join compare JSON + REAL/VIRTUAL/ERROR classifier + UNUSED orphans | Not started |
 | 4 | `render`: single-table `Style-Relationship-Report.md` + JSON | Not started |
 | 5 | `style_relationship.py` CLI + `--check` + `codegen.py` hook | Not started |
-| 6 | Fixture tests (width/font-size variant REAL, padding + transform shorthand VIRTUAL, padding-top REAL, flex-flow VIRTUAL, synthetic ERROR) | Not started |
+| 6 | Fixture tests (width/font-size variant REAL, padding + transform shorthand VIRTUAL, padding-top REAL, flex-flow VIRTUAL, scroll-dir ERROR, flex-align UNUSED, synthetic ERROR) | Not started |
 
 ---
 
@@ -216,10 +263,11 @@ Baseline vs extension: a symbol is **baseline** when it appears as `lv_symbol` i
 | Three scripts + `collected.json` + `style_prop_manifest.json` | Single `style_relationship.py`, no sidecar manifests |
 | Pipe redirects guessed from regex over pipe source | Explicit `style_pipe_map.json` |
 | C++ scan missed handlers outside `style.cpp` | Glob `style/**/*.cpp` |
-| Statuses OK / ALIAS / BUG / INTERNAL / REAL_BUG | **REAL \| VIRTUAL \| ERROR** |
-| Report centered on internal cppKey rows | **style_type key primary;** collapse variant cppKeys to one `lv` |
+| Statuses OK / ALIAS / BUG / INTERNAL / REAL_BUG | **REAL \| VIRTUAL \| ERROR \| UNUSED** |
+| Report centered on internal cppKey rows | **style_type key primary;** collapse variant cppKeys to one `lv`; orphan cppKeys as UNUSED rows |
 | Re-parsed `trans.ts` at check time | Read `transition_lvgl_compare.json` only |
 | Multiple report sections by status | One table; sort by status or cppKey |
+| Orphan C++ handlers invisible | **UNUSED** supplementary rows with `key` `-` |
 
 ---
 
@@ -230,7 +278,7 @@ Baseline vs extension: a symbol is **baseline** when it appears as `lv_symbol` i
 - `Style-Relationship-Report.md` or `style_relationship_report.json` is stale
 - `transition_lvgl_compare.json` has `summary.mismatched > 0`
 
-Fails on any **ERROR** row (style_type key with no internal cppKey). Does **not** fail on VIRTUAL count. Optional `--strict-submodule` for lv_conf enum drift.
+Fails on any **ERROR** row (style_type key with no internal cppKey, or redirect target missing from C++ map). Does **not** fail on VIRTUAL or **UNUSED** count. Optional `--strict-submodule` for lv_conf enum drift.
 
 ---
 
@@ -239,6 +287,8 @@ Fails on any **ERROR** row (style_type key with no internal cppKey). Does **not*
 | Item | Proposal |
 |------|----------|
 | `style_pipe_map.json` location | `scripts/style_pipe_map.json` next to other codegen manifests |
-| pct / alias cppKeys | Listed under parent style_type key `cppKeys` column; not separate primary rows |
+| pct / alias / component cppKeys | Listed under parent style_type key `cppKeys` column; not separate primary rows; not UNUSED |
 | `display` + `LV_STYLE_LAYOUT` | VIRTUAL (0 setters); transition column may still show `display` from fallback lookup |
+| `flex-align` | UNUSED until `flex.ts` uncomments `result['flex-align']` and pipe_map claims it under flex alignment keys |
+| UNUSED row sort | Append after primary rows; sort orphans by cppKey name |
 | Package vs single file | Start as `scripts/style_relationship.py`; split `extract` / `classify` / `render` modules if it grows |
