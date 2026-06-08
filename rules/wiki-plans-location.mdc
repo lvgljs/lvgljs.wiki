@@ -18,6 +18,7 @@ All **development plans**, **migration guides**, **architecture notes**, and **r
 
 - Creating plan or wiki-style docs under `doc/dev/`, `doc/internal/`, or `scripts/` (scripts may hold manifests; narrative plans stay in wiki).
 - Duplicating a wiki plan elsewhere in the repo.
+- Restoring a deleted wiki plan file to fix broken links - see [no-auto-recover-deletions](no-auto-recover-deletions).
 
 ## Wiki sync
 

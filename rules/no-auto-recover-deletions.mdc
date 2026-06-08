@@ -1,26 +1,44 @@
 ---
-description: Never restore or revert user deletions without explicit approval
+description: NEVER git-restore or recreate user-deleted files (including doc/wiki plans); fix dependents only after asking
 alwaysApply: true
 ---
 
 # Do not auto-recover deletions or intentional edits
 
-If the user **deletes**, **renames**, or **changes** files or code on purpose, the agent must **not** automatically restore or revert that work.
+**Hard stop:** If a path is **missing**, **deleted** (`git status`: `D` / `deleted:`), or absent from disk but still in `HEAD`, treat that as **intentional until the user says otherwise**. Do **not** undo it to fix broken links, imports, CI, or "consistency".
 
 ## Forbidden without explicit user approval
 
-- `git restore`, `git checkout -- <path>`, or equivalent undo of user edits
-- Re-creating deleted files because another script still imports them
-- Re-adding removed imports, config, or schema entries "to fix" errors
-- Assuming accidental deletion because CI, bootstrap, or imports fail
+- `git restore`, `git checkout -- <path>`, `git checkout HEAD -- <path>`, or any command that brings back a deleted file
+- Re-creating a deleted file from git history, a backup, or memory
+- Re-adding removed imports, Home.md table rows, config entries, or schema fields "to fix" dependents
+- **Assuming accidental deletion** because:
+  - `Home.md` or another page still links to the removed path
+  - `git status` shows `deleted:` alongside edits to index/link files
+  - A commit would leave "ghost references" or fail link checks
 
-## Required workflow
+## Required workflow (always)
 
-1. Report the impact (what fails and why).
-2. **Ask** the user: wire out dependents, restore the file, or leave as-is?
-3. Implement only after they answer.
+1. **Stop** - do not restore the deleted path.
+2. **Report** - list broken dependents (links, imports, scripts) only.
+3. **Ask** - "Remove dependents / leave broken / restore file?"
+4. **Act** only on the chosen option.
 
-## Examples
+If the user already chose (e.g. "update Home about links" while files are deleted), interpret that as **remove dependents**, not restore.
 
-- User deleted `scripts/style_schema_doc.py` ¡ª do **not** `git restore` it; ask whether to remove collector imports instead.
-- User removed a manual schema entry ¡ª do **not** re-inject it from git history; ask if they want it back or preserved via bootstrap logic.
+## Wiki / doc/wiki trigger (common miss)
+
+When editing `doc/wiki/**` and a sibling plan page is **gone from disk** or `git status` shows it **deleted**:
+
+| Do | Do not |
+|----|--------|
+| Remove plan row from `Home.md` | `git checkout HEAD -- Some-Plan.md` |
+| Remove cross-links on other wiki pages | Re-add the plan to "fix" the Plans table |
+| `git rm` + commit the deletion if user asked to commit | Restore file because the table looks incomplete |
+
+**Example (this repo):** User deleted `Style-Schema-Collector-Plan.md` and `Transition-Property-Mapping-Plan.md`. Correct: strip links from `Home.md` and sibling pages. Wrong: `git checkout HEAD -- ¡­Plan.md`.
+
+## Other examples
+
+- User deleted `scripts/style_schema_doc.py` - ask; wire out imports, do not restore.
+- User removed a manifest entry - ask; do not re-inject from git history.

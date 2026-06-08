@@ -100,6 +100,7 @@ Renumber `#` rows when order changes; IDs stay fixed for checklists. Renaming a 
 ## Plan conventions
 
 - **Location.** All plans live under **`doc/wiki/`** only (see [wiki-plans-location](rules/wiki-plans-location)). Do not add plan pages under `doc/dev/` or elsewhere; register each plan in the **Plans** table with a sibling-page link (see [Wiki links](#wiki-links)).
+- **Retiring a plan.** To remove a plan page, delete the `.md` file and strip its **Plans** row plus every cross-link. **Never** `git checkout HEAD --` or recreate the file because links broke - see [no-auto-recover-deletions](rules/no-auto-recover-deletions).
 - **No Changes section.** Do not add a "Changes", changelog, or edit-history section to plan pages. Completed work is recorded in git history and phase status (`Done`, checkboxes). Keep plans forward-looking only.
 - **No ghost references.** When you remove a phase, task, script, or section from a plan, delete every remaining mention in that plan (phase table rows, execution-order bullets, cross-links, `Partial` / `done` callouts, strikethrough notes). Do not leave pointers to removed work; git history is enough.
 - **Phase headings.** Each phase section is `## Title`. Link phases as `[Title](#title-slug)` in the table Title column, the bullet list under the table, and inline references on the same page. The **ID** column holds the stable slug for checklists only.
