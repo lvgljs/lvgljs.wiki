@@ -1,418 +1,244 @@
-# Style Relationship Check Plan
+# Style relationship check - plan
 
-Script (or script pair) to analyze relationships between **StyleProps**, style **pipe output**, C++ **StyleManager::styles**, legacy **`transitionProperty`** base IDs in `trans.ts`, and **`lv_style_prop_t`** via `lv_conf.ts`.
+Generate a **valid style relationship report**: every **style_type key** (primary) traced through pipe, internal **cppKey** routing, `lv_style_set_*`, `lv`, and `transition`, classified as **REAL**, **VIRTUAL**, or **ERROR**.
 
-Related: [Style System Refactor](Style-System-Refactor), [Transition Property Token Table](Transition-Property-Token-Table).
+**Prerequisite (done):** [transition_lvgl_compare.json](transition_lvgl_compare.json) - one-to-one `trans_key` <-> `LV_STYLE_*` for v8.3.0 baseline (84/84 matched). Generator: `doc/wiki/transition_lvgl_compare.py`.
 
-After every edit to this plan, run from repo root:
+**Previous attempt removed:** `style_relationship_collect.py`, `style_relationship_check.py`, `style_relationship_parsers.py`, `collected.json`, `style_prop_manifest.json`, `Style-Relationship-Report.md`. Redo with the design below.
+
+After every edit under `doc/wiki/`:
 
 ```powershell
 python scripts/normalize_markdown.py --root doc/wiki
 ```
 
----
-
-## Phases
-
-| # | ID | Title | Focus | Status |
-|---|-----|-------|-------|--------|
-| 1 | `rel-trans-lvgl` | [Transition vs LVGL enum](#transition-vs-lvgl-enum) | Compare `transitionProperty` base ids to `lv_style.h` at v8.2, v8.3, v9.0 | Done |
-| 2 | `rel-collect` | [Data extraction](#data-extraction) | StyleProps, pipe, cpp, `lv_conf.ts`; build on phase 1 parsers | Not started |
-| 3 | `rel-manifest` | [Canonical manifest](#canonical-manifest) | `style_prop_manifest.json` aliases; transition buckets from generated JSON | Not started |
-| 4 | `rel-check` | [Relationship matrix and checks](#relationship-matrix-and-checks) | Full four-layer matrix, status taxonomy | Not started |
-| 5 | `rel-cli` | [CLI and CI](#cli-and-ci) | `--check`, JSON report, `codegen.py` wiring | Not started |
+Use ASCII `->` / `<->` in wiki text (see `scripts/normalize_common.py`).
 
 ---
 
-## Context
+## Goal
 
-Four public layers plus one parallel transition path:
+One script produces a report developers can trust:
+
+- Shows the full chain per **style_type key** (`key` -> internal `cppKey`(s) -> `lv` -> `transition`). cppKey is implementation detail, not the user-facing name.
+- Classifies each row **REAL**, **VIRTUAL**, or **ERROR** using the classifier below.
+- Does **not** re-derive transition <-> LVGL at check time; reads `transition_lvgl_compare.json` only.
+- Fails CI on stale output, compare JSON mismatches, or any **ERROR** row; does **not** fail on VIRTUAL rows.
+
+---
+
+## REAL / VIRTUAL / ERROR classifier
+
+### Full picture
+
+**One report row per style_type key.** cppKey is an internal routing name (pipe + C++), never the user-facing identity.
 
 ```text
-StyleProps (style_type.ts)
-        |
-        v  style/pipe/*.ts
-Pipe output keys (result[...])
-        |
-        v  setStyle()
-StyleManager::styles (style.cpp)
-        |
-        v  lv_style_set_*()
-lv_style_prop_t (lv_conf.ts / LVGL)
-
-transitionProperty (trans.ts) --base id--> lv_style_prop_t
-     (parallel path via setTransition)
+style_type key -> pipe -> internal cppKey(s) -> lv_style_set_* -> lv -> transition
+                              |                       |                    ^
+                              v                       v                    |
+                         style_pipe_map.json     style/**/*.cpp     transition_lvgl_compare.json
 ```
 
-| Layer | Source | Example keys | Role |
-|-------|--------|--------------|------|
-| A | `style_type.ts` | `background-color`, `flex-direction` | React public API |
-| B' | `style/pipe/*.ts` | `translateX`, `grid-template`, `width_pct` | Post-pipeline native keys |
-| B | `style.cpp` | `background-color`, `translateX` | C++ handlers at runtime |
-| C | `trans.ts` `transitionProperty` | `width` -> 1, `display` -> 10 | Transition animation prop base IDs |
-| D | `lv_conf.ts` / LVGL | `LV_STYLE_WIDTH`, `LV_STYLE_BG_COLOR` | LVGL property enum |
+### Classifier flow
 
-### Related code
-
-| File | Role |
-|------|------|
-| `src/render/react/core/style_type.ts` | Hand-written `StyleProps` / `*StyleType` |
-| `src/render/react/core/style/pipe/*.ts` | Pipe transforms, legacy `transitionProperty` |
-| `src/render/native/core/style/style.cpp` | `StyleManager::styles` map |
-| `src/render/native/core/basic/comp.cpp` | `setTransition` casts base id to `lv_style_prop_t` |
-| `src/render/react/core/lv_conf.ts` | Exported `LV_STYLE_*` constants |
-| `deps/lvgl/src/misc/lv_style.h` | LVGL enum (git tag refs for analysis) |
-| `scripts/codegen_utils.py` | Shared parse helpers |
-
----
-
-## Critical design facts
-
-### `transitionProperty` stores base IDs only
-
-The active map in `trans.ts` stores **plain base integers**. The commented block below it shows flag bits OR'd in (`LV_STYLE_PROP_*`) - **not used at runtime**.
-
-`BasicComponent::setTransition` casts each value directly:
-
-```cpp
-this->trans_props_map[type][i] = (lv_style_prop_t)prop_key;
-```
-
-LVGL resolves groups/flags internally (e.g. `_lv_style_get_prop_group` uses `prop & 0x1FF` in 8.3). **Checker rule:** compare `transitionProperty` to enum **base id only** - never expect flag bits in the map.
-
-### LVGL version split - hybrid `transitionProperty` map
-
-The legacy map is **not** aligned to a single LVGL release. Phase 1 compares every `transitionProperty` entry against **`src/misc/lv_style.h`** at three git tags in `deps/lvgl` (no checkout required):
-
-| Tag | LVGL | Base id rule |
-|-----|------|--------------|
-| `v8.2.0` | 8.2.x (stand-in; no `v8.2.2` tag upstream) | First integer before `\|` (strip flag OR expressions) |
-| `v8.3.11` | 8.3.x (runtime target for legacy `trans.ts`) | Plain enum value |
-| `v9.0.0` | 9.0 (future / submodule drift reference) | Plain enum value (9.x renumbered layout; e.g. `WIDTH=1`, `HEIGHT=2`, `LAYOUT=22`) |
-
-```powershell
-git -C deps/lvgl fetch --tags origin
-git -C deps/lvgl show v8.2.0:src/misc/lv_style.h
-git -C deps/lvgl show v8.3.11:src/misc/lv_style.h
-git -C deps/lvgl show v9.0.0:src/misc/lv_style.h
-```
-
-Working-tree `deps/lvgl/src/misc/lv_style.h` is a fourth column (**submodule drift** only), not a version baseline.
-
-**Transition buckets are not hand-maintained in this plan.** Phase 1 writes **`doc/wiki/transition_lvgl_compare.json`**; use `summary` and `entries[].match` from the compare script as the source of truth - do not duplicate bucket tables here.
-
-### Submodule vs runtime target
-
-- `deps/lvgl` working tree may differ from v8.3.11 (submodule may sit on 8.2-style enum with flag OR layout).
-- `library.json` targets `8.3.0-dev`.
-- Legacy `trans.ts` targets **8.3-style base ids** (plus hybrid tail).
-- `lv_conf_gen.py` reads working-tree headers - may disagree with `trans.ts` until submodule is pinned.
-
-Report **`SUBMODULE_DRIFT`** separately from **`REAL_BUG`**.
-
----
-
-## Transition vs LVGL enum
-
-**First implementation step.** Before StyleProps / pipe / C++ matrix work, ship a focused compare of legacy `transitionProperty` vs `lv_style_prop_t` base ids across v8.2, v8.3, and v9.0.
-
-### Inputs
-
-| Source | Path |
-|--------|------|
-| Legacy map | `src/render/react/core/style/pipe/trans.ts` - active `transitionProperty` object only |
-| LVGL enums | `git -C deps/lvgl show <tag>:src/misc/lv_style.h` for `v8.2.0`, `v8.3.11`, `v9.0.0` |
-| Semantic aliases | Manifest table (`display` -> `LV_STYLE_LAYOUT`, etc.) - required because CSS keys != C enum names |
-
-### Per-entry output row
-
-| trans key | trans id | lv symbol | v8.2 base | v8.3 base | v9.0 base | best match |
-|-----------|----------|-----------|-----------|-----------|-----------|------------|
-| `width` | 1 | `LV_STYLE_WIDTH` | 1 | 1 | 1 | ALL |
-| `display` | 10 | `LV_STYLE_LAYOUT` | 105 | 10 | 22 | 8.3 |
-| `transform-width` | 104 | `LV_STYLE_TRANSFORM_WIDTH` | 10 | 105 | *(TBD)* | HYBRID |
-
-**best match** column (automated):
-
-| Value | Meaning |
-|-------|---------|
-| `ALL` | trans id equals base id in v8.2, v8.3, and v9.0 |
-| `8.2` / `8.3` / `9.0` | matches one tag only |
-| `8.2+8.3` | stable across 8.2 and 8.3 |
-| `HYBRID` | matches custom offset rule (e.g. 104 = v8.2 slot 10 + 94) |
-| `LABEL_MISMATCH` | id matches v8.3 sequence but CSS key != enum name (97-103) |
-| `NONE` | no version matches at expected symbol |
-
-### Phase 1 deliverables
+Test for **ERROR** first, then **REAL**. If neither, it is **VIRTUAL**.
 
 ```text
-doc/wiki/
-  transition_lvgl_compare.py       # generator + validator
-  transition_lvgl_compare.json     # committed compare snapshot (source of truth for review + phase 3)
-  Transition-LVGL-Compare-Table.md # human-readable table
+                          style_type key
+                                |
+              Is wiring broken? (no cppKey, or
+              redirect/fan-out target not in C++ map)
+                                |
+                       yes -----+----- no
+                        |              |
+                        v              v
+                     ERROR     Is it a clean baseline slot?
+                                 - every cppKey has exactly 1 lv_style_set_*
+                                 - all cppKeys share ONE lv_symbol
+                                 - that lv is in compare JSON with match: true
+                                       |
+                              yes -----+----- no
+                               |              |
+                               v              v
+                             REAL          VIRTUAL
 ```
 
-**Default:** regenerate and write `doc/wiki/transition_lvgl_compare.json` (use `write_if_changed` from `codegen_utils.py` - same pattern as `style_keys_manifest.json` / generated TS).
+### Status meaning
 
-**CI:** `--check` recomputes in memory and fails if the file is missing or stale vs current `trans.ts` + LVGL tags.
+Only **ERROR** and **REAL** have positive definitions. **VIRTUAL is everything else** (the default).
+
+| Status | Definition | Fails CI |
+|--------|------------|:--------:|
+| **ERROR** | Wiring broken: no internal cppKey for the key at all, or a redirect/fan-out names a cppKey not in the C++ map (no instance today; guard) | Yes |
+| **REAL** | Every internal cppKey has exactly 1 `lv_style_set_*`, all collapse to the **same** baseline `lv_symbol`, and the compare row has `match: true` | No |
+| **VIRTUAL** | **Not ERROR and not REAL.** Anything wired that does not form one clean baseline slot (0 or >=2 setters, extension lv, shorthand with mixed lv, no compare row, `match` false, ...) | No |
+
+### Pipe wiring patterns (from code)
+
+| Pattern | What pipe does | Status effect | Examples (source) |
+|---------|----------------|---------------|--------------------|
+| **Direct** | style_type name is itself a C++ map key | classify that handler | `column-spacing` (`pos.ts` -> C++ `column-spacing`) |
+| **Redirect** | `foo` -> `bar`; pipe writes `bar`, `bar` in C++ map | status from `bar`'s handler | `flex-direction`, `flex-wrap` -> `flex-flow` (`flex.ts`) |
+| **Variant (same lv)** | pipe writes one of several cppKeys at runtime, all hit the **same** setter/lv | REAL (collapses to one lv) | `width`/`width_pct`, `left`/`left_pct` (`ProcessPxOrPercent`, `util.ts`); `font-size`/`font-size-1` (`text.ts` comp branch) |
+| **Shorthand (diff lv)** | one key expands to several cppKeys with **different** lv | VIRTUAL for the shorthand; each side is its own row | `padding` -> `padding-top/right/bottom/left` (`padding.ts`); `transform` -> `translateX/translateY/scale/rotate/...` (`trans.ts` `TransStyle`) |
+| **Unwired** | key in `style_type.ts` but pipe writes no C++ cppKey | ERROR | (none today; guard for a future key that pipe never routes) |
+
+**Variant list (same lv -> REAL):** `width`, `height`, `min-width`, `max-width`, `min-height`, `max-height`, `left`, `top` each pair with their `_pct` cppKey; `font-size` pairs with `font-size-1`.
+
+`transition != key` is just a column difference (`column-spacing` -> transition `padding-column`), not a separate status.
+
+### Report row
+
+| key | cppKeys | lv | transition | status |
+
+| Column | Source |
+|--------|--------|
+| key | `style_type.ts` name (one row per key) |
+| cppKeys | internal C++ handlers pipe may write (comma-separated); `-` when none |
+| lv | collapsed `LV_STYLE_*` when all variants agree; `-` when none or mixed |
+| transition | `trans_key` from `transition_lvgl_compare.json` via `lv` |
+| status | REAL, VIRTUAL, or ERROR |
+
+### Examples the script must emit
+
+| key | cppKeys | lv | transition | status |
+|-----|---------|----|------------|--------|
+| `width` | `width`, `width_pct` | `LV_STYLE_WIDTH` | `width` | REAL |
+| `font-size` | `font-size`, `font-size-1` | `LV_STYLE_TEXT_FONT` | `font-size` | REAL |
+| `left` | `left`, `left_pct` | `LV_STYLE_X` | `left` | REAL |
+| `column-spacing` | `column-spacing` | `LV_STYLE_PAD_COLUMN` | `padding-column` | REAL |
+| `display` | `display` | - | `display` | VIRTUAL |
+| `flex-direction` | `flex-flow` | `LV_STYLE_FLEX_FLOW` | - | VIRTUAL |
+| `padding` | `padding-top`, `padding-right`, `padding-bottom`, `padding-left` | - | - | VIRTUAL |
+| `padding-top` | `padding-top` | `LV_STYLE_PAD_TOP` | `padding-top` | REAL |
+| `transform` | `translateX`, `translateY`, `scale`, `rotate`, `transform-width`, `transform-height` | - | - | VIRTUAL |
+
+---
+
+## Script design (to implement)
+
+### Entry point
 
 ```powershell
-python doc/wiki/transition_lvgl_compare.py              # write JSON + markdown + print summary
-python doc/wiki/transition_lvgl_compare.py --check        # CI: no write; exit 1 if stale
-python doc/wiki/transition_lvgl_compare.py --stdout-json  # dump to stdout only (debug)
+python scripts/style_relationship.py
+python scripts/style_relationship.py --check
 ```
 
-Phase 3 reads transition compare data from **`doc/wiki/transition_lvgl_compare.json`** (`summary`, `entries[].match`) - no hand-maintained bucket tables in the plan or manifest.
+Wire into `scripts/codegen.py` after `transition_lvgl_compare.py`.
 
-### JSON snapshot schema
-
-Path: **`doc/wiki/transition_lvgl_compare.json`**
-
-```json
-{
-  "generated_by": "doc/wiki/transition_lvgl_compare.py",
-  "source": {
-    "transition_property": "src/render/react/core/style/pipe/trans.ts",
-    "lvgl_header": "src/misc/lv_style.h"
-  },
-  "lvgl_refs": {
-    "v8_2": "v8.2.0",
-    "v8_3": "v8.3.11",
-    "v9_0": "v9.0.0"
-  },
-  "summary": {
-    "entry_count": 84,
-    "by_best_match": {
-      "ALL": 53,
-      "8.3": 16,
-      "LABEL_MISMATCH": 7,
-      "HYBRID": 8,
-      "NONE": 0
-    }
-  },
-  "entries": [
-    {
-      "trans_key": "width",
-      "trans_id": 1,
-      "lv_symbol": "LV_STYLE_WIDTH",
-      "lv_base": { "v8_2": 1, "v8_3": 1, "v9_0": 1 },
-      "matches": { "v8_2": true, "v8_3": true, "v9_0": true },
-      "best_match": "ALL",
-      "bucket": "stable"
-    },
-    {
-      "trans_key": "display",
-      "trans_id": 10,
-      "lv_symbol": "LV_STYLE_LAYOUT",
-      "lv_base": { "v8_2": 105, "v8_3": 10, "v9_0": 22 },
-      "matches": { "v8_2": false, "v8_3": true, "v9_0": false },
-      "best_match": "8.3",
-      "bucket": "v8_3_layout"
-    }
-  ]
-}
-```
-
-| Field | Role |
-|-------|------|
-| `trans_key` / `trans_id` | From active `transitionProperty` in `trans.ts` |
-| `lv_symbol` | Resolved via semantic alias table (manifest) |
-| `lv_base` | Base id at each tag (`null` if symbol absent in that LVGL version) |
-| `matches` | `trans_id === lv_base` for that tag |
-| `best_match` | Automated classification (see table above) |
-| `bucket` | Generated classification for phase 3 (`stable`, `v8_3_layout`, `v8_3_misnamed`, `transform_hybrid`, ...) |
-
-Do **not** commit one-off stdout dumps; the repo artifact is always **`scripts/transition_lvgl_compare.json`**. Human-readable tables in CI logs are printed by the script from the same struct before write.
-
-### v9.0 expectations
-
-v9.0 **renumbered** many slots (group sizes changed; new props like `LV_STYLE_LENGTH`, margins). Expect most `transitionProperty` ids to **not** match v9.0 except low stable keys (`width` may still be 1). Phase 1 documents which keys survive into 9.0 for future migration; do not treat v9.0 mismatch as `REAL_BUG` for legacy runtime on 8.3.
-
----
-
-## Data extraction
-
-Reuse `scripts/codegen_utils.py` where possible.
-
-### StyleProps keys (layer A)
-
-- **Input:** `src/render/react/core/style_type.ts`
-- **Method:** Parse `*StyleType` object literal keys
-- **Also:** map keys to pipe file via `style/pipe/*.ts`
-
-### Pipe output keys (layer B')
-
-- **Input:** `src/render/react/core/style/pipe/*.ts`
-- **Method:** Handler maps, `result["..."]` assignments, multi-key expansions
-
-### C++ StyleManager keys (layer B)
-
-- **Input:** `src/render/native/core/style/style.cpp`
-- **Method:** Regex on `{"key", &CompSet...}`; trace `CompSet*` -> `lv_style_set_*` -> `LV_STYLE_*`
-
-### transitionProperty (layer C)
-
-Implemented in **phase 1** ([Transition vs LVGL enum](#transition-vs-lvgl-enum)). Reused by later phases.
-
-- **Input:** `src/render/react/core/style/pipe/trans.ts`
-- **Method:** Parse active `const transitionProperty = { ... }` only (ignore commented flag block)
-
-### lv_style_prop_t (layer D)
-
-Implemented in **phase 1** for v8.2 / v8.3 / v9.0; extended in phase 2 for `lv_conf.ts` cross-check.
-
-| Tag | Base id extraction |
-|-----|-------------------|
-| `v8.2.0` | First integer before `\|` |
-| `v8.3.11` | Plain enum value |
-| `v9.0.0` | Plain enum value |
-
-Also parse working-tree `deps/lvgl/src/misc/lv_style.h` for submodule drift.
-
-Semantic aliases (manifest, not inferred from enum names):
-
-| trans / CSS key | LVGL enum |
-|-----------------|-----------|
-| `display` | `LV_STYLE_LAYOUT` |
-| `border-radius` | `LV_STYLE_RADIUS` |
-| `left` / `top` | `LV_STYLE_X` / `LV_STYLE_Y` |
-| `shadow-ofs-x/y` | `LV_STYLE_SHADOW_OFS_X/Y` |
-| `font-size` | `LV_STYLE_TEXT_FONT` |
-| `line-height` | `LV_STYLE_TEXT_LINE_SPACE` |
-| `transform-scale` / `transform-rotate` | `LV_STYLE_TRANSFORM_ZOOM` / `LV_STYLE_TRANSFORM_ANGLE` |
-
----
-
-## Canonical manifest
-
-`scripts/style_prop_manifest.json` - curated truth for irregular mappings (semantic aliases, lvgl refs). **Transition buckets live in `transition_lvgl_compare.json`**, not here.
-
-```json
-{
-  "lvgl_refs": {
-    "primary": "v8.3.11",
-    "legacy_transform": "v8.2.0",
-    "future": "v9.0.0"
-  }
-}
-```
-
-Script generates a draft from parsers; hand-edited overrides preserved (same pattern as `lv_conf_manifest.json`). Bucket rules and per-entry `bucket` / `best_match` come from phase 1 JSON only.
-
----
-
-## Relationship matrix and checks
-
-One row per logical property:
-
-| styleProp | pipeOut | cppKey | transitionKey | transitionId | lvStyle | bucket | status |
-
-### Check rules
-
-1. **StyleProps -> C++ coverage** - every StyleProps key maps (directly or via pipe) to `StyleManager::styles`, unless `virtual`.
-2. **C++ orphans** - internal keys (`width_pct`, `font-size-1`, `translateX`) -> `INTERNAL`, not error.
-3. **Transition vs LVGL (version-aware)** - phase 1 three-way compare (v8.2 / v8.3 / v9.0); per `best_match` / `bucket` from `transition_lvgl_compare.json`; never compare flag-or'd enum values.
-4. **lv_conf.ts vs LVGL** - exported `LV_STYLE_*` match primary ref (`v8.3.11`) base ids.
-5. **Submodule drift** - working tree != pinned refs -> warn (informational unless `--strict-submodule`).
-6. **v9.0 gap** - v9.0 mismatch on legacy map is informational unless `--strict-v9`.
-
-### Status taxonomy
-
-| Status | Meaning |
-|--------|---------|
-| `OK` | Aligned per `best_match` / `bucket` from generated JSON |
-| `ALIAS` | Intentional rename (`shadow-offset-x` vs `shadow-ofs-x`) |
-| `VIRTUAL` | CSS-only / expanded prop |
-| `INTERNAL` | C++-only key |
-| `LABEL_MISMATCH` | Transition id correct, CSS key name wrong (97-103) |
-| `HYBRID` | Transform block legacy encoding (104-111) |
-| `SUBMODULE_DRIFT` | `deps/lvgl` checkout != primary ref |
-| `REAL_BUG` | Fails v8.3.11 baseline rules |
-
-### Expected first-run baseline
-
-Use **`transition_lvgl_compare.json`** `summary.by_best_match` for counts (e.g. `ALL`, `8.3`, `LABEL_MISMATCH`, `HYBRID`). Do not maintain parallel bucket tables in docs or manifest.
-
-Not bugs when JSON `best_match` says so (e.g. `8.3` layout keys vs v8.2/submodule); base-only storage without flag bits.
-
----
-
-## CLI and CI
-
-Deliverables:
+### Pipeline
 
 ```text
-scripts/
-  transition_lvgl_compare.py       # phase 1 generator
-  transition_lvgl_compare.json     # phase 1 committed snapshot
-  style_prop_manifest.json
-  style_relationship_collect.py
-  style_relationship_check.py
+extract -> classify -> render
+   |          |           |
+   |          |           +-> doc/wiki/Style-Relationship-Report.md
+   |          |           +-> scripts/style_relationship_report.json
+   |          +-> rows + REAL|VIRTUAL|ERROR
+   +-> rows: key, internal cppKeys[], lv_symbols[]
 ```
 
-```powershell
-# Phase 1 - write or verify JSON snapshot
-python scripts/transition_lvgl_compare.py
-python scripts/transition_lvgl_compare.py --check
+| Stage | Responsibility |
+|-------|----------------|
+| **extract** | Parse sources; build one row per **style_type key**; collect internal cppKey variant lists from pipe + C++ |
+| **classify** | Collapse variants to `lv`; join `transition_lvgl_compare.json`; apply REAL/VIRTUAL/ERROR rules |
+| **render** | Single markdown table + JSON; optional appendices |
 
-# Full relationship check (phases 2-5)
-python scripts/style_relationship_collect.py
-python scripts/style_relationship_check.py
-python scripts/style_relationship_check.py --check
-```
+No intermediate `collected.json` or `style_prop_manifest.json`. Pipe redirects live in `style_pipe_map.json` (explicit, not regex heuristics).
 
-Wire into `scripts/codegen.py` (after `lv_conf_gen.py`):
+### Extract: sources
 
-```python
-_run("transition_lvgl_compare.py", *check_flag)   # phase 1
-_run("style_relationship_collect.py", *check_flag)
-_run("style_relationship_check.py", *check_flag)
-```
+| Input | Path | Extract |
+|-------|------|---------|
+| style_type keys | `src/render/react/core/style_type.ts` | all `*StyleType` object keys |
+| pipe output keys | `src/render/react/core/style/pipe/*.ts` | `result[...]` writes, padding keys, pct suffix keys |
+| pipe map | `scripts/style_pipe_map.json` (new) | redirects, variant lists (same lv), shorthand fan-out (diff lv) |
+| cppKey handlers | `src/render/native/core/style/**/*.cpp` | StyleManager map key + `lv_style_set_*` symbols per handler |
+| transition hub | `doc/wiki/transition_lvgl_compare.json` | read-only at classify time |
 
-Optional alignment with existing stubs: `style_type_collect.py`, `style_type_gen.py`, `style_migration_check.py`.
+**Collect internal cppKeys** (see [wiring patterns](#pipe-wiring-patterns-from-code) above):
 
-### Implementation order
+1. **Direct** - style_type name exists in C++ StyleManager map.
+2. **Variants** - percent suffix (`width` + `width_pct` via `ProcessPxOrPercent`); component branches (`font-size` + `font-size-1`).
+3. **Redirect / fan-out** - from pipe source + `style_pipe_map.json`.
 
-1. **`transition_lvgl_compare.py`** - parse `transitionProperty` + `lv_style.h` at `v8.2.0`, `v8.3.11`, `v9.0.0`; write **`scripts/transition_lvgl_compare.json`**
-2. Draft `style_prop_manifest.json` (aliases only); consume `transition_lvgl_compare.json` for buckets in phase 4
-3. StyleProps vs pipe vs C++ coverage matrix
-4. `lv_conf.ts` vs v8.3.11 cross-check
-5. Full `style_relationship_check.py` + `--check` CI mode
-6. *(Optional)* codegen `transitionProperty` from manifest
+Every collected cppKey must exist in the C++ map; otherwise **ERROR**.
 
-### Submodule alignment (optional, separate from script)
+**Row coverage:**
 
-Analysis uses `git show <tag>:path` - no checkout required. For build/codegen consistency:
+- One primary row per **style_type key** in `style_type.ts`.
+- Internal cppKeys without a style_type parent are not primary rows; list them under the parent key or in appendix only.
+- Scan **all** `style/**/*.cpp` (e.g. `font/font.cpp` for `font-size` / `font-size-1`).
 
-```powershell
-git submodule update --init deps/lvgl
-cd deps/lvgl
-git checkout v8.3.11
-```
+### Classify: transition join
 
-Consider `lvgl_ref: "v8.3.11"` in `lv_conf_manifest.json` so `lv_conf_gen.py` and the checker share one config.
+Build indexes once from compare JSON:
+
+| Index | Use |
+|-------|-----|
+| `by_lv_symbol[lv_symbol]` | primary lookup after parsing sole `lv_style_set_*` |
+| `by_trans_key[name]` | fallback when `style_key` or `cppKey` equals a transition key |
+
+Baseline vs extension: a symbol is **baseline** when it appears as `lv_symbol` in compare JSON. FLEX / GRID / CSS -> VIRTUAL.
+
+**Classify per style_type key:** map every internal cppKey to its `lv_symbol`; if all variants share one baseline lv and each handler has exactly 1 setter -> REAL; mixed lv across variants -> VIRTUAL (shorthand); extension lv -> VIRTUAL.
+
+### Render: report shape
+
+**Main table:** `key | cppKeys | lv | transition | status`
+
+**Summary line:** `REAL n, VIRTUAL m, ERROR k` | transition `84/84` matched
+
+**Appendix - internal cppKeys per lv:** variant groups from code (`width` + `width_pct` -> `LV_STYLE_WIDTH`, `font-size` + `font-size-1` -> `LV_STYLE_TEXT_FONT`, ...).
+
+**Appendix - lv_conf (optional):** submodule drift for `lv_conf.ts` exports vs worktree `lv_style.h`; separate from REAL/VIRTUAL; does not block on VIRTUAL rows.
+
+---
+
+## Implementation phases
+
+| Phase | Task | Status |
+|-------|------|--------|
+| 0 | `transition_lvgl_compare.json` baseline map | Done |
+| 1 | Add `scripts/style_pipe_map.json` (redirects, variant lists, shorthand fan-out) | Not started |
+| 2 | `extract`: parsers for style_type, pipe, `style/**/*.cpp` | Not started |
+| 3 | `classify`: join compare JSON + REAL/VIRTUAL/ERROR classifier | Not started |
+| 4 | `render`: single-table `Style-Relationship-Report.md` + JSON | Not started |
+| 5 | `style_relationship.py` CLI + `--check` + `codegen.py` hook | Not started |
+| 6 | Fixture tests (width/font-size variant REAL, padding + transform shorthand VIRTUAL, padding-top REAL, flex-flow VIRTUAL, synthetic ERROR) | Not started |
+
+---
+
+## Lessons from previous attempt (do not repeat)
+
+| Problem | Fix in redo |
+|---------|-------------|
+| Three scripts + `collected.json` + `style_prop_manifest.json` | Single `style_relationship.py`, no sidecar manifests |
+| Pipe redirects guessed from regex over pipe source | Explicit `style_pipe_map.json` |
+| C++ scan missed handlers outside `style.cpp` | Glob `style/**/*.cpp` |
+| Statuses OK / ALIAS / BUG / INTERNAL / REAL_BUG | **REAL \| VIRTUAL \| ERROR** |
+| Report centered on internal cppKey rows | **style_type key primary;** collapse variant cppKeys to one `lv` |
+| Re-parsed `trans.ts` at check time | Read `transition_lvgl_compare.json` only |
+| Multiple report sections by status | One table; sort by status or cppKey |
+
+---
+
+## CI
+
+`style_relationship.py --check` fails when:
+
+- `Style-Relationship-Report.md` or `style_relationship_report.json` is stale
+- `transition_lvgl_compare.json` has `summary.mismatched > 0`
+
+Fails on any **ERROR** row (style_type key with no internal cppKey). Does **not** fail on VIRTUAL count. Optional `--strict-submodule` for lv_conf enum drift.
 
 ---
 
 ## Open decisions
 
-| Issue | Options |
-|-------|---------|
-| v8.2 tag | Use `v8.2.0` (no `v8.2.2` upstream) or pin fork commit |
-| v9.0 tag | Use `v9.0.0`; re-evaluate when 9.x minor tags needed |
-| Transform hybrid 104-111 | Preserve as-is vs migrate to pure v8.3.11 (105-112) |
-| Labels 97-103 | Rename in `trans.ts` vs document-only in manifest |
-| CI strictness | Fail on `LABEL_MISMATCH` / `HYBRID` or only `REAL_BUG`; v9.0 off by default |
-| Phase 1 `--check` | Fail if JSON missing/stale; fail if any entry has `best_match: "NONE"` (v9.0-only mismatch does not fail) |
-
----
-
-## Checklist
-
-- [x] Phase 1 - `transition_lvgl_compare.py` + committed `scripts/transition_lvgl_compare.json`
-- [ ] Phase 2 - StyleProps, pipe, cpp, `lv_conf.ts` collectors
-- [ ] Phase 3 - `style_prop_manifest.json` draft (aliases); buckets from phase 1 JSON
-- [ ] Phase 4 - full relationship checker + status taxonomy
-- [ ] Phase 5 - `--check` wired in `codegen.py`
-- [ ] Resolve open decisions above
-- [ ] `python scripts/normalize_markdown.py --root doc/wiki --check` green
+| Item | Proposal |
+|------|----------|
+| `style_pipe_map.json` location | `scripts/style_pipe_map.json` next to other codegen manifests |
+| pct / alias cppKeys | Listed under parent style_type key `cppKeys` column; not separate primary rows |
+| `display` + `LV_STYLE_LAYOUT` | VIRTUAL (0 setters); transition column may still show `display` from fallback lookup |
+| Package vs single file | Start as `scripts/style_relationship.py`; split `extract` / `classify` / `render` modules if it grows |

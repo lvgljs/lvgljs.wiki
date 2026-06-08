@@ -9,7 +9,7 @@ Development plans, migration guides, and repeat tasks for the lvgljs project.
 | [Style System Refactor](Style-System-Refactor) | Numeric batch channel for all style properties; phased removal of string dispatch |
 | [Style Refactor Migration Checklist](Style-Refactor-Migration-Checklist) | Phase checkboxes (`style-*` IDs), verification commands, smoke matrix |
 | [Bridge & Component Alignment Plan](Bridge-&-Component-Alignment-Plan) | Keep TS bridge, React wrappers, and C++ `*_wrap.cpp` bindings in sync |
-| [Style Relationship Check Plan](Style-Relationship-Check-Plan) | Phase 1: `transitionProperty` vs `lv_style.h` (v8.2 / v8.3 / v9.0); full StyleProps / pipe / C++ / `lv_conf` audit |
+| [Style Relationship Check Plan](Style-Relationship-Check-Plan) | Done: transition vs LVGL (`v8.3.0`, 84/84) + StyleProps / pipe / C++ / `lv_conf` relationship check (0 REAL_BUG) |
 
 Related style plans: [Style Relationship Check Plan](Style-Relationship-Check-Plan) (LVGL enum compare) complements [Style System Refactor](Style-System-Refactor).
 
