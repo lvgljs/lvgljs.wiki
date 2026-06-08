@@ -11,7 +11,7 @@ Development plans, migration guides, and repeat tasks for the lvgljs project.
 | [Bridge & Component Alignment Plan](Bridge-&-Component-Alignment-Plan) | Keep TS bridge, React wrappers, and C++ `*_wrap.cpp` bindings in sync |
 | [Style Relationship Check Plan](Style-Relationship-Check-Plan) | Phase 1: `transitionProperty` vs `lv_style.h` (v8.2 / v8.3 / v9.0); full StyleProps / pipe / C++ / `lv_conf` audit |
 
-Related style plans: [Style Relationship Check Plan](Style-Relationship-Check-Plan) (LVGL enum compare) complements [Style System Refactor](Style-System-Refactor) and [Transition Property Token Table](Transition-Property-Token-Table).
+Related style plans: [Style Relationship Check Plan](Style-Relationship-Check-Plan) (LVGL enum compare) complements [Style System Refactor](Style-System-Refactor).
 
 ## TODO
 

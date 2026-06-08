@@ -16,9 +16,9 @@ python scripts/normalize_markdown.py --root doc/wiki
 
 | # | ID | Title | Focus | Status |
 |---|-----|-------|-------|--------|
-| 1 | `rel-trans-lvgl` | [Transition vs LVGL enum](#transition-vs-lvgl-enum) | Compare `transitionProperty` base ids to `lv_style.h` at v8.2, v8.3, v9.0 | Not started |
+| 1 | `rel-trans-lvgl` | [Transition vs LVGL enum](#transition-vs-lvgl-enum) | Compare `transitionProperty` base ids to `lv_style.h` at v8.2, v8.3, v9.0 | Done |
 | 2 | `rel-collect` | [Data extraction](#data-extraction) | StyleProps, pipe, cpp, `lv_conf.ts`; build on phase 1 parsers | Not started |
-| 3 | `rel-manifest` | [Canonical manifest](#canonical-manifest) | `style_prop_manifest.json` aliases + transition buckets from phase 1 | Not started |
+| 3 | `rel-manifest` | [Canonical manifest](#canonical-manifest) | `style_prop_manifest.json` aliases; transition buckets from generated JSON | Not started |
 | 4 | `rel-check` | [Relationship matrix and checks](#relationship-matrix-and-checks) | Full four-layer matrix, status taxonomy | Not started |
 | 5 | `rel-cli` | [CLI and CI](#cli-and-ci) | `--check`, JSON report, `codegen.py` wiring | Not started |
 
@@ -99,66 +99,7 @@ git -C deps/lvgl show v9.0.0:src/misc/lv_style.h
 
 Working-tree `deps/lvgl/src/misc/lv_style.h` is a fourth column (**submodule drift** only), not a version baseline.
 
-#### Bucket 1 - Stable (both 8.2 and 8.3): 53 entries
-
-Base id unchanged: slots **1-9**, **16-21**, **32-52**, **64-84**.
-
-#### Bucket 2 - v8.3.11 layout only: 16 entries
-
-Enum reordered in 8.3; `transitionProperty` uses **8.3 base ids**:
-
-| Key | trans id | v8.3.11 enum | v8.2.0 base (old) |
-|-----|----------|--------------|-------------------|
-| `display` | 10 | `LV_STYLE_LAYOUT` | 105 |
-| `border-radius` | 11 | `LV_STYLE_RADIUS` | 96 |
-| `base-dir` | 22 | `LV_STYLE_BASE_DIR` | 106 |
-| `clip-corner` | 23 | `LV_STYLE_CLIP_CORNER` | 97 |
-| `outline-width` ... `outline-padding` | 53-56 | outline group | 58-61 |
-| `text-color` ... `text-align` | 85-91 | text group | 87-93 |
-| `opacity` | 96 | `LV_STYLE_OPA` | 98 |
-
-Do **not** flag these as drift when validating against v8.3.11.
-
-#### Bucket 3 - v8.3.11 numeric sequence, misnamed labels: 97-103
-
-Values match 8.3.11 ids 97-103; CSS key names do **not** match enum names:
-
-| trans key | id | Actual v8.3.11 enum at that id |
-|-----------|-----|--------------------------------|
-| `color-filter-dsc` | 97 | `LV_STYLE_OPA_LAYERED` |
-| `color-filter-opacity` | 98 | `LV_STYLE_COLOR_FILTER_DSC` |
-| `animate` | 99 | `LV_STYLE_COLOR_FILTER_OPA` |
-| `animate-time` | 100 | `LV_STYLE_ANIM` |
-| `animate-speed` | 101 | `LV_STYLE_ANIM_TIME` |
-| `transition` | 102 | `LV_STYLE_ANIM_SPEED` |
-| `blend-mode` | 103 | `LV_STYLE_TRANSITION` |
-
-Checker status: **`LABEL_MISMATCH`** (value OK, name wrong).
-
-#### Bucket 4 - Transform hybrid: 104-111
-
-| trans key | id | v8.3.11 | v8.2.0 base |
-|-----------|-----|---------|-------------|
-| `transform-width` | 104 | 105 | 10 |
-| `transform-height` | 105 | 106 | 11 |
-| `translate-x` | 106 | 107 | 12 |
-| `translate-y` | 107 | 108 | 13 |
-| `transform-scale` | 108 | 109 | 14 |
-| `transform-rotate` | 109 | 110 | 15 |
-| `transform-pivot-x` | 110 | 111 | *(none)* |
-| `transform-pivot-y` | 111 | 112 | *(none)* |
-
-- **104-109**: v8.2 group-0 transform slots **(10-15) + 94** (legacy offset)
-- **110-111**: v8.3 pivot props **(111-112) - 1**
-
-Checker status: **`HYBRID`** - custom rules in manifest.
-
-#### ID map (visual)
-
-```text
-IDs:  1--------9  10-11  16--23  32----84  85--91  96  97--103  104----111
-      [  BOTH  ] [ 8.3 ] [ 8.3 ] [  BOTH  ] [ 8.3 ] [8.3] [8.3 nums] [hybrid]
-```
+**Transition buckets are not hand-maintained in this plan.** Phase 1 writes **`doc/wiki/transition_lvgl_compare.json`**; use `summary` and `entries[].match` from the compare script as the source of truth - do not duplicate bucket tables here.
 
 ### Submodule vs runtime target
 
@@ -197,7 +138,7 @@ Report **`SUBMODULE_DRIFT`** separately from **`REAL_BUG`**.
 |-------|---------|
 | `ALL` | trans id equals base id in v8.2, v8.3, and v9.0 |
 | `8.2` / `8.3` / `9.0` | matches one tag only |
-| `8.2+8.3` | stable across 8.2 and 8.3 (53-entry bucket) |
+| `8.2+8.3` | stable across 8.2 and 8.3 |
 | `HYBRID` | matches custom offset rule (e.g. 104 = v8.2 slot 10 + 94) |
 | `LABEL_MISMATCH` | id matches v8.3 sequence but CSS key != enum name (97-103) |
 | `NONE` | no version matches at expected symbol |
@@ -205,30 +146,31 @@ Report **`SUBMODULE_DRIFT`** separately from **`REAL_BUG`**.
 ### Phase 1 deliverables
 
 ```text
-scripts/
+doc/wiki/
   transition_lvgl_compare.py       # generator + validator
   transition_lvgl_compare.json     # committed compare snapshot (source of truth for review + phase 3)
+  Transition-LVGL-Compare-Table.md # human-readable table
 ```
 
-**Default:** regenerate and write `scripts/transition_lvgl_compare.json` (use `write_if_changed` from `codegen_utils.py` - same pattern as `style_keys_manifest.json` / generated TS).
+**Default:** regenerate and write `doc/wiki/transition_lvgl_compare.json` (use `write_if_changed` from `codegen_utils.py` - same pattern as `style_keys_manifest.json` / generated TS).
 
 **CI:** `--check` recomputes in memory and fails if the file is missing or stale vs current `trans.ts` + LVGL tags.
 
 ```powershell
-python scripts/transition_lvgl_compare.py              # write JSON + print summary
-python scripts/transition_lvgl_compare.py --check        # CI: no write; exit 1 if stale
-python scripts/transition_lvgl_compare.py --stdout-json  # dump to stdout only (debug)
+python doc/wiki/transition_lvgl_compare.py              # write JSON + markdown + print summary
+python doc/wiki/transition_lvgl_compare.py --check        # CI: no write; exit 1 if stale
+python doc/wiki/transition_lvgl_compare.py --stdout-json  # dump to stdout only (debug)
 ```
 
-Phase 3 manifest buckets are seeded from **`transition_lvgl_compare.json`** `summary.by_best_match` - not hand-maintained guesses.
+Phase 3 reads transition compare data from **`doc/wiki/transition_lvgl_compare.json`** (`summary`, `entries[].match`) - no hand-maintained bucket tables in the plan or manifest.
 
 ### JSON snapshot schema
 
-Path: **`scripts/transition_lvgl_compare.json`**
+Path: **`doc/wiki/transition_lvgl_compare.json`**
 
 ```json
 {
-  "generated_by": "scripts/transition_lvgl_compare.py",
+  "generated_by": "doc/wiki/transition_lvgl_compare.py",
   "source": {
     "transition_property": "src/render/react/core/style/pipe/trans.ts",
     "lvgl_header": "src/misc/lv_style.h"
@@ -278,7 +220,7 @@ Path: **`scripts/transition_lvgl_compare.json`**
 | `lv_base` | Base id at each tag (`null` if symbol absent in that LVGL version) |
 | `matches` | `trans_id === lv_base` for that tag |
 | `best_match` | Automated classification (see table above) |
-| `bucket` | Manifest bucket name for phase 3 (`stable`, `v8_3_layout`, `v8_3_misnamed`, `transform_hybrid`, ...) |
+| `bucket` | Generated classification for phase 3 (`stable`, `v8_3_layout`, `v8_3_misnamed`, `transform_hybrid`, ...) |
 
 Do **not** commit one-off stdout dumps; the repo artifact is always **`scripts/transition_lvgl_compare.json`**. Human-readable tables in CI logs are printed by the script from the same struct before write.
 
@@ -343,7 +285,7 @@ Semantic aliases (manifest, not inferred from enum names):
 
 ## Canonical manifest
 
-`scripts/style_prop_manifest.json` - curated truth for irregular mappings:
+`scripts/style_prop_manifest.json` - curated truth for irregular mappings (semantic aliases, lvgl refs). **Transition buckets live in `transition_lvgl_compare.json`**, not here.
 
 ```json
 {
@@ -351,21 +293,11 @@ Semantic aliases (manifest, not inferred from enum names):
     "primary": "v8.3.11",
     "legacy_transform": "v8.2.0",
     "future": "v9.0.0"
-  },
-  "transition_buckets": {
-    "stable": { "id_range": [[1, 9], [16, 21], [32, 52], [64, 84]] },
-    "v8_3_layout": { "keys": ["display", "border-radius"] },
-    "v8_3_misnamed": { "id_range": [[97, 103]] },
-    "transform_hybrid": {
-      "v82_offset": 94,
-      "v82_base_range": [10, 15],
-      "v83_pivot_offset": -1
-    }
   }
 }
 ```
 
-Script generates a draft from parsers; hand-edited overrides preserved (same pattern as `lv_conf_manifest.json`).
+Script generates a draft from parsers; hand-edited overrides preserved (same pattern as `lv_conf_manifest.json`). Bucket rules and per-entry `bucket` / `best_match` come from phase 1 JSON only.
 
 ---
 
@@ -379,7 +311,7 @@ One row per logical property:
 
 1. **StyleProps -> C++ coverage** - every StyleProps key maps (directly or via pipe) to `StyleManager::styles`, unless `virtual`.
 2. **C++ orphans** - internal keys (`width_pct`, `font-size-1`, `translateX`) -> `INTERNAL`, not error.
-3. **Transition vs LVGL (version-aware)** - phase 1 three-way compare (v8.2 / v8.3 / v9.0); per bucket rules; never compare flag-or'd enum values.
+3. **Transition vs LVGL (version-aware)** - phase 1 three-way compare (v8.2 / v8.3 / v9.0); per `best_match` / `bucket` from `transition_lvgl_compare.json`; never compare flag-or'd enum values.
 4. **lv_conf.ts vs LVGL** - exported `LV_STYLE_*` match primary ref (`v8.3.11`) base ids.
 5. **Submodule drift** - working tree != pinned refs -> warn (informational unless `--strict-submodule`).
 6. **v9.0 gap** - v9.0 mismatch on legacy map is informational unless `--strict-v9`.
@@ -388,7 +320,7 @@ One row per logical property:
 
 | Status | Meaning |
 |--------|---------|
-| `OK` | Aligned per bucket rules |
+| `OK` | Aligned per `best_match` / `bucket` from generated JSON |
 | `ALIAS` | Intentional rename (`shadow-offset-x` vs `shadow-ofs-x`) |
 | `VIRTUAL` | CSS-only / expanded prop |
 | `INTERNAL` | C++-only key |
@@ -399,14 +331,9 @@ One row per logical property:
 
 ### Expected first-run baseline
 
-| Category | Count | Notes |
-|----------|-------|-------|
-| OK / BOTH | 53 | Stable ids |
-| OK / v8.3 layout | 16 | display, outline, text, opacity |
-| LABEL_MISMATCH | 7 | ids 97-103 |
-| HYBRID | 8 | ids 104-111 |
+Use **`transition_lvgl_compare.json`** `summary.by_best_match` for counts (e.g. `ALL`, `8.3`, `LABEL_MISMATCH`, `HYBRID`). Do not maintain parallel bucket tables in docs or manifest.
 
-Not bugs when bucket rules apply: `display:10`, `border-radius:11`, `outline-width:53` vs v8.2/current submodule; base-only storage without flag bits.
+Not bugs when JSON `best_match` says so (e.g. `8.3` layout keys vs v8.2/submodule); base-only storage without flag bits.
 
 ---
 
@@ -447,7 +374,7 @@ Optional alignment with existing stubs: `style_type_collect.py`, `style_type_gen
 ### Implementation order
 
 1. **`transition_lvgl_compare.py`** - parse `transitionProperty` + `lv_style.h` at `v8.2.0`, `v8.3.11`, `v9.0.0`; write **`scripts/transition_lvgl_compare.json`**
-2. Draft `style_prop_manifest.json` buckets from `transition_lvgl_compare.json` `summary` + `entries[].bucket`
+2. Draft `style_prop_manifest.json` (aliases only); consume `transition_lvgl_compare.json` for buckets in phase 4
 3. StyleProps vs pipe vs C++ coverage matrix
 4. `lv_conf.ts` vs v8.3.11 cross-check
 5. Full `style_relationship_check.py` + `--check` CI mode
@@ -482,9 +409,9 @@ Consider `lvgl_ref: "v8.3.11"` in `lv_conf_manifest.json` so `lv_conf_gen.py` an
 
 ## Checklist
 
-- [ ] Phase 1 - `transition_lvgl_compare.py` + committed `scripts/transition_lvgl_compare.json`
+- [x] Phase 1 - `transition_lvgl_compare.py` + committed `scripts/transition_lvgl_compare.json`
 - [ ] Phase 2 - StyleProps, pipe, cpp, `lv_conf.ts` collectors
-- [ ] Phase 3 - `style_prop_manifest.json` draft + buckets from phase 1 matrix
+- [ ] Phase 3 - `style_prop_manifest.json` draft (aliases); buckets from phase 1 JSON
 - [ ] Phase 4 - full relationship checker + status taxonomy
 - [ ] Phase 5 - `--check` wired in `codegen.py`
 - [ ] Resolve open decisions above
