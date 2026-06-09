@@ -15,7 +15,7 @@ if str(_SCRIPTS) not in sys.path:
 if str(_WIKI_DIR) not in sys.path:
     sys.path.insert(0, str(_WIKI_DIR))
 
-from transition_lvgl_map import build_map, build_trans_to_key
+from transition_lvgl_map import alias_label, build_map, build_trans_to_key, build_trans_to_status
 
 RELATIONSHIP_JSON = _WIKI_DIR / "style_relationship_report.json"
 
@@ -75,6 +75,26 @@ class TransitionLvglMapFixtures(unittest.TestCase):
         self.assertEqual(entry["trans_key"], "boder-post")
         self.assertFalse(entry["alias"])
         self.assertTrue(entry["typo_workaround"])
+
+    def test_alias_label_real_equal_and_virtual_no(self) -> None:
+        relationship = json.loads(RELATIONSHIP_JSON.read_text(encoding="utf-8"))
+        trans_to_status = build_trans_to_status(relationship)
+        self.assertEqual(
+            alias_label(entry_by_trans_key(self.data, "width"), trans_to_status),
+            "equal",
+        )
+        self.assertEqual(
+            alias_label(entry_by_trans_key(self.data, "display"), trans_to_status),
+            "no",
+        )
+        self.assertEqual(
+            alias_label(entry_by_trans_key(self.data, "padding-column"), trans_to_status),
+            "yes",
+        )
+        self.assertEqual(
+            alias_label(entry_by_trans_key(self.data, "boder-post"), trans_to_status),
+            "typo",
+        )
 
 
 if __name__ == "__main__":

@@ -5,7 +5,7 @@ Canonical style keys alias to legacy trans.ts names only when a relationship row
 is REAL, has exactly one transition entry, and that entry differs from key.
 Otherwise key stays equal to trans_key.
 
-Writes doc/wiki/transition_lvgl_map.json and doc/wiki/Transition-LVGL-Map.md.
+Writes scripts/transition_lvgl_map.json and doc/wiki/Transition-LVGL-Map.md.
 
 CI: python doc/wiki/transition_lvgl_map.py --check
 """
@@ -28,7 +28,7 @@ from codegen_utils import ROOT, is_stale, write_if_changed
 GEN_SCRIPT = "doc/wiki/transition_lvgl_map.py"
 RELATIONSHIP_JSON = WIKI_DIR / "style_relationship_report.json"
 COMPARE_JSON = WIKI_DIR / "transition_lvgl_compare.json"
-OUTPUT_JSON = WIKI_DIR / "transition_lvgl_map.json"
+OUTPUT_JSON = _SCRIPTS / "transition_lvgl_map.json"
 OUTPUT_MD = WIKI_DIR / "Transition-LVGL-Map.md"
 
 # trans.ts typos not covered by style_relationship aliases; remove when fixed upstream.
@@ -133,12 +133,31 @@ def _fmt_symbol(value: str | None) -> str:
     return "-" if value is None else value
 
 
+def build_trans_to_status(relationship: dict[str, Any]) -> dict[str, str]:
+    trans_to_status: dict[str, str] = {}
+    for row in relationship["rows"]:
+        for name in row.get("transition") or []:
+            trans_to_status[name] = row["status"]
+    return trans_to_status
+
+
+def alias_label(entry: dict[str, Any], trans_to_status: dict[str, str]) -> str:
+    if entry.get("typo_workaround"):
+        return "typo"
+    if entry.get("alias"):
+        return "yes"
+    status = trans_to_status.get(entry["trans_key"])
+    if entry["trans_key"] == entry["key"] and status == "REAL":
+        return "equal"
+    return "no"
+
+
 def render_markdown(data: dict[str, Any]) -> str:
     summary = data["summary"]
     lines = [
         "# Transition property map (canonical key -> trans.ts -> LVGL)",
         "",
-        f"Generated from `{GEN_SCRIPT}` and `doc/wiki/transition_lvgl_map.json`.",
+        f"Generated from `{GEN_SCRIPT}` and `scripts/transition_lvgl_map.json`.",
         "Regenerate with:",
         "",
         "```powershell",
@@ -151,22 +170,18 @@ def render_markdown(data: dict[str, Any]) -> str:
         f"**identity:** {summary['identity']} | "
         f"**typo workarounds:** {summary['typo_workarounds']}",
         "",
-        "Alias when relationship row is REAL, `transition` has one entry, and it "
-        "differs from `key`. Typo workarounds map known `trans.ts` misspellings until "
-        "fixed upstream. Otherwise `key` equals `trans_key`.",
+        "**alias:** `equal` = REAL and same key/trans key; `yes` = REAL alias; "
+        "`typo` = known `trans.ts` misspelling; `no` = otherwise.",
         "",
         "## Map table",
         "",
         "| # | key | trans key | trans id | lv symbol | alias |",
         "|--:|---|---|--:|---|:---:|",
     ]
+    relationship = json.loads(RELATIONSHIP_JSON.read_text(encoding="utf-8"))
+    trans_to_status = build_trans_to_status(relationship)
     for index, entry in enumerate(data["entries"], start=1):
-        if entry.get("typo_workaround"):
-            alias_col = "typo"
-        elif entry["alias"]:
-            alias_col = "yes"
-        else:
-            alias_col = "no"
+        alias_col = alias_label(entry, trans_to_status)
         lines.append(
             "| {index} | `{key}` | `{trans}` | {tid} | `{sym}` | {alias} |".format(
                 index=index,

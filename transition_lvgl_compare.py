@@ -24,7 +24,7 @@ if str(_SCRIPTS) not in sys.path:
 from codegen_utils import ROOT, enum_body, is_stale, write_if_changed
 
 GEN_SCRIPT = "doc/wiki/transition_lvgl_compare.py"
-TRANS_TS = ROOT / "src/render/react/core/style/pipe/trans.ts"
+MAP_JSON = _SCRIPTS / "transition_lvgl_map.json"
 LVGL_DIR = ROOT / "deps/lvgl"
 LVGL_REF = "v8.3.0"
 OUTPUT_JSON = WIKI_DIR / "transition_lvgl_compare.json"
@@ -37,42 +37,12 @@ def strip_comments(text: str) -> str:
     return re.sub(r"//.*?$", "", text, flags=re.MULTILINE)
 
 
-def parse_transition_property(text: str) -> list[tuple[str, int]]:
-    marker = "const transitionProperty = {"
-    start = text.find(marker)
-    if start < 0:
-        raise RuntimeError(f"Active {marker!r} not found in {TRANS_TS}")
-
-    open_brace = text.find("{", start)
-    depth = 0
-    end = -1
-    for i in range(open_brace, len(text)):
-        if text[i] == "{":
-            depth += 1
-        elif text[i] == "}":
-            depth -= 1
-            if depth == 0:
-                end = i
-                break
-    if end < 0:
-        raise RuntimeError("Unbalanced braces in active transitionProperty block")
-
-    body = text[open_brace + 1 : end]
-    entries: list[tuple[str, int]] = []
-    for line in body.splitlines():
-        line = line.strip()
-        if not line or line.startswith("/*"):
-            continue
-        m = re.match(r"^(['\"])([^'\"]+)\1\s*:\s*(\d+)\s*,?\s*$", line)
-        if not m:
-            m = re.match(r"^([A-Za-z][A-Za-z0-9_-]*)\s*:\s*(\d+)\s*,?\s*$", line)
-            if m:
-                entries.append((m.group(1), int(m.group(2))))
-            continue
-        entries.append((m.group(2), int(m.group(3))))
-    if not entries:
-        raise RuntimeError("No transitionProperty entries parsed")
-    return entries
+def load_map_transition_entries() -> list[tuple[str, int]]:
+    data = json.loads(MAP_JSON.read_text(encoding="utf-8"))
+    entries = data.get("entries")
+    if not isinstance(entries, list) or not entries:
+        raise RuntimeError(f"{MAP_JSON} has no entries")
+    return [(entry["trans_key"], entry["trans_id"]) for entry in entries]
 
 
 def lvgl_header_at_tag(tag: str) -> str:
@@ -115,8 +85,7 @@ def invert_props(props: dict[str, int]) -> dict[int, str]:
 
 
 def build_compare() -> dict[str, Any]:
-    trans_text = TRANS_TS.read_text(encoding="utf-8")
-    trans_entries = parse_transition_property(trans_text)
+    trans_entries = load_map_transition_entries()
 
     header = lvgl_header_at_tag(LVGL_REF)
     props = parse_lv_style_props(header)
@@ -144,7 +113,7 @@ def build_compare() -> dict[str, Any]:
     return {
         "generated_by": GEN_SCRIPT,
         "source": {
-            "transition_property": str(TRANS_TS.relative_to(ROOT)).replace("\\", "/"),
+            "transition_map": str(MAP_JSON.relative_to(ROOT)).replace("\\", "/"),
             "lvgl_header": LVGL_HEADER,
         },
         "lvgl_ref": LVGL_REF,
@@ -186,7 +155,7 @@ def render_markdown(data: dict[str, Any]) -> str:
         f"**matched:** {summary['matched']} | "
         f"**mismatched:** {summary['mismatched']}",
         "",
-        "**trans id** from `trans.ts`; **lv base** parsed from `lv_style.h` for **lv symbol** at that id. "
+        "**trans id** from `scripts/transition_lvgl_map.json`; **lv base** parsed from `lv_style.h` for **lv symbol** at that id. "
         "**match** = `trans_id` equals `lv_base`.",
         "",
         "## Compare table",

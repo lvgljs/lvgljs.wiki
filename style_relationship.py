@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Style relationship report: style_type key -> cppKey -> lv -> transition.
 
-Writes doc/wiki/Style-Relationship-Report.md and doc/wiki/style_relationship_report.json.
+Valid cppKeys come from StyleManager::styles in C++. style_type keys map via
+direct name match or the routes table in doc/wiki/style_pipe_map.json.
 
 CI: python doc/wiki/style_relationship.py --check
 """
@@ -25,7 +26,6 @@ from codegen_utils import ROOT, is_stale, load_manifest, write_if_changed
 
 GEN_SCRIPT = "doc/wiki/style_relationship.py"
 STYLE_TYPE_TS = ROOT / "src/render/react/core/style_type.ts"
-STYLE_PIPE_DIR = ROOT / "src/render/react/core/style/pipe"
 STYLE_CPP_GLOB = ROOT / "src/render/native/core/style"
 PIPE_MAP_PATH = WIKI_DIR / "style_pipe_map.json"
 COMPARE_JSON = WIKI_DIR / "transition_lvgl_compare.json"
@@ -44,11 +44,12 @@ STYLE_TYPE_IDENT_KEY_RE = re.compile(
     r"(?:^|\n)\s+([a-zA-Z][a-zA-Z0-9_-]*)\s*\?:",
 )
 SKIP_IDENT_KEYS = frozenset({"export", "import", "type", "number", "string", "boolean"})
-PIPE_RESULT_WRITE_RE = re.compile(r"""result\[["']([^"']+)["']\]""")
-PIPE_OBJ_KEY_RE = re.compile(
-    r'^\s+(?:"([a-zA-Z0-9-]+)"|([a-zA-Z][a-zA-Z0-9_]*))\s*:\s*(?:Process|\w)',
-    re.MULTILINE,
-)
+TRANSITION_BUNDLE_INPUT_KEYS = frozenset({
+    "transition-property",
+    "transition-duration",
+    "transition-timing-function",
+    "transition-delay",
+})
 
 STATUS_ORDER = {"ERROR": 0, "REAL": 1, "VIRTUAL": 2, "UNUSED": 3}
 
@@ -150,23 +151,6 @@ def parse_cpp_handlers() -> dict[str, HandlerInfo]:
     return handlers
 
 
-def apply_special_cpp_keys(
-    handlers: dict[str, HandlerInfo],
-    pipe_map: dict[str, Any],
-) -> None:
-    setter_to_lv = build_setter_to_lv()
-    for cpp_key, spec in pipe_map.get("special_cpp_keys", {}).items():
-        setters = list(spec.get("setters", []))
-        via = spec.get("via", "special")
-        lv_symbols = [setter_to_lv[s] for s in setters if s in setter_to_lv]
-        handlers[cpp_key] = HandlerInfo(
-            cpp_key=cpp_key,
-            handler=via,
-            setters=setters,
-            lv_symbols=lv_symbols,
-        )
-
-
 def parse_style_type_keys() -> list[str]:
     text = STYLE_TYPE_TS.read_text(encoding="utf-8")
     keys: list[str] = []
@@ -183,46 +167,37 @@ def parse_style_type_keys() -> list[str]:
     return list(dict.fromkeys(keys))
 
 
-def parse_pipe_written_keys() -> set[str]:
-    written: set[str] = set()
-    for path in sorted(STYLE_PIPE_DIR.glob("*.ts")):
-        text = path.read_text(encoding="utf-8")
-        written.update(PIPE_RESULT_WRITE_RE.findall(text))
-        written.update(k for k, _ in PIPE_OBJ_KEY_RE.findall(text) if k)
-    return written
+def load_pipe_map() -> dict[str, Any]:
+    return load_manifest(PIPE_MAP_PATH)
 
 
 def cpp_keys_for_style_key(
     style_key: str,
-    pipe_map: dict[str, Any],
-    cpp_keys: set[str],
-    pipe_written: set[str],
+    routes: dict[str, list[str]],
+    handlers: dict[str, HandlerInfo],
 ) -> list[str]:
+    """Map a style_type key to cppKeys that exist in StyleManager::styles."""
     found: set[str] = set()
-
-    if style_key in cpp_keys:
+    if style_key in handlers:
         found.add(style_key)
-
-    for dest in pipe_map.get("routes", {}).get(style_key, []):
-        found.add(dest)
-
-    if not found and style_key in pipe_written:
-        found.add(style_key)
-
+    for dest in routes.get(style_key, []):
+        if dest in handlers:
+            found.add(dest)
     return sorted(found)
 
 
-def extract(pipe_map: dict[str, Any]) -> tuple[list[ExtractedRow], set[str]]:
+def extract(
+    handlers: dict[str, HandlerInfo],
+    routes: dict[str, list[str]],
+) -> tuple[list[ExtractedRow], set[str]]:
     style_keys = parse_style_type_keys()
-    handlers = parse_cpp_handlers()
     cpp_key_set = set(handlers)
-    pipe_written = parse_pipe_written_keys()
 
     rows: list[ExtractedRow] = []
     claimed: set[str] = set()
 
     for key in style_keys:
-        cpp_keys = cpp_keys_for_style_key(key, pipe_map, cpp_key_set, pipe_written)
+        cpp_keys = cpp_keys_for_style_key(key, routes, handlers)
         rows.append(ExtractedRow(key=key, cpp_keys=cpp_keys, primary=True))
         claimed.update(cpp_keys)
 
@@ -231,14 +206,6 @@ def extract(pipe_map: dict[str, Any]) -> tuple[list[ExtractedRow], set[str]]:
         rows.append(ExtractedRow(key="-", cpp_keys=[cpp_key], primary=False))
 
     return rows, claimed
-
-
-def build_cpp_key_sources(pipe_map: dict[str, Any]) -> dict[str, list[str]]:
-    sources: dict[str, list[str]] = {}
-    for style_key, targets in pipe_map.get("routes", {}).items():
-        for target in targets:
-            sources.setdefault(target, []).append(style_key)
-    return {target: sorted(keys) for target, keys in sources.items()}
 
 
 def load_compare_indexes() -> tuple[dict[str, dict], dict[str, dict], set[str]]:
@@ -260,15 +227,10 @@ def resolve_transition_keys(
     lv_symbols: list[str],
     by_lv: dict[str, dict],
     by_trans: dict[str, dict],
-    special_cpp_keys: frozenset[str],
-    cpp_key_sources: dict[str, list[str]],
     handler_lv_by_cpp_key: dict[str, list[str]],
 ) -> list[str]:
     found: list[str] = []
     for ck in cpp_keys:
-        if ck in special_cpp_keys and ck in cpp_key_sources:
-            found.extend(cpp_key_sources[ck])
-            continue
         if ck in by_trans:
             found.append(by_trans[ck]["trans_key"])
             continue
@@ -306,8 +268,6 @@ def classify_row(
     by_lv: dict[str, dict],
     by_trans: dict[str, dict],
     baseline: set[str],
-    special_cpp_keys: frozenset[str],
-    cpp_key_sources: dict[str, list[str]],
 ) -> ReportRow:
     if not row.primary:
         cpp_key = row.cpp_keys[0]
@@ -321,8 +281,6 @@ def classify_row(
             lv_symbols,
             by_lv,
             by_trans,
-            special_cpp_keys,
-            cpp_key_sources,
             handler_lv,
         )
         return ReportRow(
@@ -337,6 +295,15 @@ def classify_row(
 
     cpp_keys = row.cpp_keys
     if not cpp_keys:
+        if row.key in TRANSITION_BUNDLE_INPUT_KEYS:
+            return ReportRow(
+                key=row.key,
+                cpp_keys=[],
+                lv="-",
+                status="VIRTUAL",
+                lv_symbols=[],
+                transition_keys=[],
+            )
         return ReportRow(
             key=row.key,
             cpp_keys=[],
@@ -344,7 +311,7 @@ def classify_row(
             status="ERROR",
             lv_symbols=[],
             transition_keys=resolve_transition_keys(
-                row.key, [], [], by_lv, by_trans, special_cpp_keys, cpp_key_sources, {}
+                row.key, [], [], by_lv, by_trans, {}
             ),
         )
 
@@ -362,8 +329,6 @@ def classify_row(
                 [],
                 by_lv,
                 by_trans,
-                special_cpp_keys,
-                cpp_key_sources,
                 {},
             ),
         )
@@ -395,8 +360,6 @@ def classify_row(
         all_lv_symbols,
         by_lv,
         by_trans,
-        special_cpp_keys,
-        cpp_key_sources,
         handler_lv_by_cpp_key,
     )
 
@@ -409,9 +372,6 @@ def classify_row(
             lv_symbols=all_lv_symbols,
             transition_keys=transition_keys,
         )
-
-    if any(ck in special_cpp_keys for ck in cpp_keys):
-        return make_row("VIRTUAL", lv_display)
 
     if any(c != 1 for c in setter_counts):
         return make_row("VIRTUAL", lv_display)
@@ -432,14 +392,12 @@ def classify_row(
 
 
 def build_report() -> tuple[list[ReportRow], dict[str, Any]]:
-    pipe_map = load_manifest(PIPE_MAP_PATH)
+    pipe_map = load_pipe_map()
     handlers = parse_cpp_handlers()
-    apply_special_cpp_keys(handlers, pipe_map)
-    extracted, claimed = extract(pipe_map)
+    routes = pipe_map.get("routes", {})
+    extracted, claimed = extract(handlers, routes)
     by_lv, by_trans, baseline = load_compare_indexes()
 
-    special_cpp_keys = frozenset(pipe_map.get("special_cpp_keys", {}))
-    cpp_key_sources = build_cpp_key_sources(pipe_map)
     rows = [
         classify_row(
             row,
@@ -447,8 +405,6 @@ def build_report() -> tuple[list[ReportRow], dict[str, Any]]:
             by_lv,
             by_trans,
             baseline,
-            special_cpp_keys,
-            cpp_key_sources,
         )
         for row in extracted
     ]
@@ -555,20 +511,6 @@ def print_summary(payload: dict[str, Any]) -> None:
         f"REAL {s['REAL']}, VIRTUAL {s['VIRTUAL']}, ERROR {s['ERROR']}, "
         f"UNUSED {s['UNUSED']} | transition {s['transition_matched']}/{s['transition_total']} matched"
     )
-
-
-def row_by_key(rows: list[ReportRow], key: str) -> ReportRow | None:
-    for row in rows:
-        if row.primary and row.key == key:
-            return row
-    return None
-
-
-def unused_row(rows: list[ReportRow], cpp_key: str) -> ReportRow | None:
-    for row in rows:
-        if not row.primary and row.cpp_keys == [cpp_key]:
-            return row
-    return None
 
 
 def main() -> int:

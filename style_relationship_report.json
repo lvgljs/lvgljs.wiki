@@ -12,9 +12,7 @@
   "rows": [
     {
       "key": "scroll-dir",
-      "cppKeys": [
-        "scroll-dir"
-      ],
+      "cppKeys": [],
       "lv": [],
       "transition": [],
       "status": "ERROR",
@@ -1043,69 +1041,33 @@
     },
     {
       "key": "transition-delay",
-      "cppKeys": [
-        "transition"
-      ],
-      "lv": [
-        "LV_STYLE_TRANSITION"
-      ],
-      "transition": [
-        "transition-delay",
-        "transition-duration",
-        "transition-property",
-        "transition-timing-function"
-      ],
+      "cppKeys": [],
+      "lv": [],
+      "transition": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
       "key": "transition-duration",
-      "cppKeys": [
-        "transition"
-      ],
-      "lv": [
-        "LV_STYLE_TRANSITION"
-      ],
-      "transition": [
-        "transition-delay",
-        "transition-duration",
-        "transition-property",
-        "transition-timing-function"
-      ],
+      "cppKeys": [],
+      "lv": [],
+      "transition": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
       "key": "transition-property",
-      "cppKeys": [
-        "transition"
-      ],
-      "lv": [
-        "LV_STYLE_TRANSITION"
-      ],
-      "transition": [
-        "transition-delay",
-        "transition-duration",
-        "transition-property",
-        "transition-timing-function"
-      ],
+      "cppKeys": [],
+      "lv": [],
+      "transition": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
       "key": "transition-timing-function",
-      "cppKeys": [
-        "transition"
-      ],
-      "lv": [
-        "LV_STYLE_TRANSITION"
-      ],
-      "transition": [
-        "transition-delay",
-        "transition-duration",
-        "transition-property",
-        "transition-timing-function"
-      ],
+      "cppKeys": [],
+      "lv": [],
+      "transition": [],
       "status": "VIRTUAL",
       "primary": true
     },

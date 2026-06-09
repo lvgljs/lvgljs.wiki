@@ -8,7 +8,7 @@ Machine-readable output: [style_relationship_report.json](style_relationship_rep
 
 | key | cppKeys | lv | transition | status |
 |-----|---------|----|------------|--------|
-| `scroll-dir` | `scroll-dir` | - | - | ERROR |
+| `scroll-dir` | - | - | - | ERROR |
 | `arc-color` | `arc-color` | `LV_STYLE_ARC_COLOR` | `arc-color` | REAL |
 | `arc-opacity` | `arc-opacity` | `LV_STYLE_ARC_OPA` | `arc-opacity` | REAL |
 | `arc-rounded` | `arc-rounded` | `LV_STYLE_ARC_ROUNDED` | `arc-rounded` | REAL |
@@ -85,8 +85,8 @@ Machine-readable output: [style_relationship_report.json](style_relationship_rep
 | `text-overflow` | `text-overflow` | - | - | VIRTUAL |
 | `transform` | `chart-scaleX`, `chart-scaleY`, `img-rotate`, `img-scale`, `rotate`, `scale`, `transform-height`, `transform-width`, `translateX`, `translateY` | `LV_STYLE_TRANSFORM_ANGLE / LV_STYLE_TRANSFORM_ZOOM / LV_STYLE_TRANSFORM_HEIGHT / LV_STYLE_TRANSFORM_WIDTH / LV_STYLE_TRANSLATE_X / LV_STYLE_TRANSLATE_Y` | `transform-rotate / transform-scale / transform-height / transform-width / translate-x / translate-y` | VIRTUAL |
 | `transform-origin` | `img-origin` | - | - | VIRTUAL |
-| `transition-delay` | `transition` | `LV_STYLE_TRANSITION` | `transition-delay / transition-duration / transition-property / transition-timing-function` | VIRTUAL |
-| `transition-duration` | `transition` | `LV_STYLE_TRANSITION` | `transition-delay / transition-duration / transition-property / transition-timing-function` | VIRTUAL |
-| `transition-property` | `transition` | `LV_STYLE_TRANSITION` | `transition-delay / transition-duration / transition-property / transition-timing-function` | VIRTUAL |
-| `transition-timing-function` | `transition` | `LV_STYLE_TRANSITION` | `transition-delay / transition-duration / transition-property / transition-timing-function` | VIRTUAL |
+| `transition-delay` | - | - | - | VIRTUAL |
+| `transition-duration` | - | - | - | VIRTUAL |
+| `transition-property` | - | - | - | VIRTUAL |
+| `transition-timing-function` | - | - | - | VIRTUAL |
 | - | `flex-align` | - | - | UNUSED |

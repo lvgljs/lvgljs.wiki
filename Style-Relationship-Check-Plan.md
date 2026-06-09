@@ -181,23 +181,22 @@ extract -> classify -> render
 | **classify** | Collapse variants to `lv`; join `transition_lvgl_compare.json`; apply REAL/VIRTUAL/ERROR rules; emit UNUSED for orphan cppKeys |
 | **render** | Single markdown table + JSON; optional appendices |
 
-No intermediate `collected.json` or `style_prop_manifest.json`. Extra pipe wiring lives in `doc/wiki/style_pipe_map.json`: `routes` (style_type key -> cppKey list) and `special_cpp_keys` for handlers outside `StyleManager::styles` (e.g. `transition` via `BasicComponent::setTransition`); rows using a special cppKey are always **VIRTUAL**.
+No intermediate `collected.json` or `style_prop_manifest.json`. Valid cppKeys come from `StyleManager::styles` in C++; style_type keys map via direct name match plus `routes` in `doc/wiki/style_pipe_map.json`.
 
 ### Extract: sources
 
 | Input | Path | Extract |
 |-------|------|---------|
 | style_type keys | `src/render/react/core/style_type.ts` | all `*StyleType` object keys |
-| pipe output keys | `src/render/react/core/style/pipe/*.ts` | `result[...]` writes, padding keys, pct suffix keys |
-| pipe map | `doc/wiki/style_pipe_map.json` | `routes` + `special_cpp_keys` (e.g. `transition` -> `setTransition` / `lv_style_set_transition`) |
-| cppKey handlers | `src/render/native/core/style/**/*.cpp` | StyleManager map key + `lv_style_set_*` symbols per handler |
+| cppKey handlers | `src/render/native/core/style/style.cpp` `StyleManager::styles` | valid cppKey set |
+| pipe map | `doc/wiki/style_pipe_map.json` | `routes` |
+| cppKey setters | `src/render/native/core/style/**/*.cpp` | `lv_style_set_*` per handler |
 | transition hub | `doc/wiki/transition_lvgl_compare.json` | read-only at classify time |
 
 **Collect internal cppKeys per style_type key** (see [wiring patterns](#pipe-wiring-patterns-from-code) above):
 
-1. **Direct** - style_type name exists in C++ StyleManager map.
-2. **Variants** - percent suffix (`width` + `width_pct` via `ProcessPxOrPercent`); component branches (`font-size` + `font-size-1`, `opacity` + `img-opacity`).
-3. **Routes** - extra cppKeys from `doc/wiki/style_pipe_map.json` `routes` (redirects, variants, shorthand, composites, ...).
+1. **Direct** - style_type name exists in `StyleManager::styles`.
+2. **Routes** - extra cppKeys from `style_pipe_map.json` `routes` (must exist in handlers).
 
 Every collected cppKey must exist in the C++ map; otherwise **ERROR**.
 
@@ -247,7 +246,7 @@ Baseline vs extension: a symbol is **baseline** when it appears as `lv_symbol` i
 | Phase | Task | Status |
 |-------|------|--------|
 | 0 | `transition_lvgl_compare.json` baseline map | Done |
-| 1 | Add `doc/wiki/style_pipe_map.json` (`routes` table) | Done |
+| 1 | `doc/wiki/style_pipe_map.json` (`routes`) | Done |
 | 2 | `extract`: parsers for style_type, pipe, `style/**/*.cpp`; claimed-cppKeys union | Done |
 | 3 | `classify`: join compare JSON + REAL/VIRTUAL/ERROR classifier + UNUSED orphans | Done |
 | 4 | `render`: single-table `Style-Relationship-Report.md` + JSON | Done |
@@ -284,9 +283,8 @@ Fails on any **ERROR** row (style_type key with no internal cppKey, or redirect 
 
 ## Open decisions
 
-| Item | Proposal |
+| Item | Decision |
 |------|----------|
-| `style_pipe_map.json` location | `doc/wiki/style_pipe_map.json` next to other wiki codegen inputs |
 | pct / alias / component cppKeys | Listed under parent style_type key `cppKeys` column; not separate primary rows; not UNUSED |
 | `display` + `LV_STYLE_LAYOUT` | VIRTUAL (0 setters); transition column may still show `display` from fallback lookup |
 | `flex-align` | UNUSED until `flex.ts` uncomments `result['flex-align']` and `routes` claims it under flex alignment keys |

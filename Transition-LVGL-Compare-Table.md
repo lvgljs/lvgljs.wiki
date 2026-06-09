@@ -9,7 +9,7 @@ python doc/wiki/transition_lvgl_compare.py
 
 **Entries:** 84 | **LVGL ref:** `v8.3.0` | **matched:** 84 | **mismatched:** 0
 
-**trans id** from `trans.ts`; **lv base** parsed from `lv_style.h` for **lv symbol** at that id. **match** = `trans_id` equals `lv_base`.
+**trans id** from `scripts/transition_lvgl_map.json`; **lv base** parsed from `lv_style.h` for **lv symbol** at that id. **match** = `trans_id` equals `lv_base`.
 
 ## Compare table
 
