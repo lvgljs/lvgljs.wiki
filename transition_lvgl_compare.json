@@ -1,10 +1,11 @@
 {
   "generated_by": "doc/wiki/transition_lvgl_compare.py",
   "source": {
-    "transition_map": "scripts/transition_lvgl_map.json",
-    "lvgl_header": "src/misc/lv_style.h"
+    "transition_property": "src/render/react/core/style/pipe/trans.ts",
+    "transition_property_ref": "22819e608442143e8521bbd8e13b594bb59c2d86",
+    "lvgl_header": "src/misc/lv_style.h",
+    "lvgl_ref": "v8.3.0"
   },
-  "lvgl_ref": "v8.3.0",
   "summary": {
     "entry_count": 84,
     "matched": 84,

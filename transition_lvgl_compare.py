@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Compare legacy transitionProperty base ids in trans.ts to lv_style_prop_t (v8.3.0).
 
+trans.ts is read from a fixed git ref (file removed from the tree; ids are frozen).
+
 Writes doc/wiki/transition_lvgl_compare.json (phase 1 of Style Relationship Check Plan).
 
 CI: python doc/wiki/transition_lvgl_compare.py --check
@@ -11,7 +13,6 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -21,13 +22,14 @@ _SCRIPTS = WIKI_DIR.parents[1] / "scripts"
 if str(_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS))
 
-from codegen_utils import ROOT, enum_body, is_stale, write_if_changed
+from codegen_utils import ROOT, enum_body, is_stale, read_git_file_at_ref, write_if_changed
 
 GEN_SCRIPT = "doc/wiki/transition_lvgl_compare.py"
-MAP_JSON = _SCRIPTS / "transition_lvgl_map.json"
+TRANS_TS_PATH = "src/render/react/core/style/pipe/trans.ts"
+TRANS_TS_REF = "22819e608442143e8521bbd8e13b594bb59c2d86"
 LVGL_DIR = ROOT / "deps/lvgl"
 LVGL_REF = "v8.3.0"
-OUTPUT_JSON = WIKI_DIR / "transition_lvgl_compare.json"
+OUTPUT_JSON = _SCRIPTS / "transition_lvgl_compare.json"
 OUTPUT_MD = WIKI_DIR / "Transition-LVGL-Compare-Table.md"
 LVGL_HEADER = "src/misc/lv_style.h"
 
@@ -37,26 +39,42 @@ def strip_comments(text: str) -> str:
     return re.sub(r"//.*?$", "", text, flags=re.MULTILINE)
 
 
-def load_map_transition_entries() -> list[tuple[str, int]]:
-    data = json.loads(MAP_JSON.read_text(encoding="utf-8"))
-    entries = data.get("entries")
-    if not isinstance(entries, list) or not entries:
-        raise RuntimeError(f"{MAP_JSON} has no entries")
-    return [(entry["trans_key"], entry["trans_id"]) for entry in entries]
+def parse_transition_property(text: str) -> list[tuple[str, int]]:
+    marker = "const transitionProperty = {"
+    start = text.find(marker)
+    if start < 0:
+        raise RuntimeError(f"Active {marker!r} not found in {TRANS_TS_PATH}")
 
+    open_brace = text.find("{", start)
+    depth = 0
+    end = -1
+    for i in range(open_brace, len(text)):
+        if text[i] == "{":
+            depth += 1
+        elif text[i] == "}":
+            depth -= 1
+            if depth == 0:
+                end = i
+                break
+    if end < 0:
+        raise RuntimeError("Unbalanced braces in active transitionProperty block")
 
-def lvgl_header_at_tag(tag: str) -> str:
-    result = subprocess.run(
-        ["git", "-C", str(LVGL_DIR), "show", f"{tag}:{LVGL_HEADER}"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if result.returncode != 0:
-        raise RuntimeError(
-            f"git show {tag}:{LVGL_HEADER} failed: {result.stderr.strip()}"
-        )
-    return result.stdout
+    body = text[open_brace + 1 : end]
+    entries: list[tuple[str, int]] = []
+    for line in body.splitlines():
+        line = line.strip()
+        if not line or line.startswith("/*"):
+            continue
+        m = re.match(r"^(['\"])([^'\"]+)\1\s*:\s*(\d+)\s*,?\s*$", line)
+        if not m:
+            m = re.match(r"^([A-Za-z][A-Za-z0-9_-]*)\s*:\s*(\d+)\s*,?\s*$", line)
+            if m:
+                entries.append((m.group(1), int(m.group(2))))
+            continue
+        entries.append((m.group(2), int(m.group(3))))
+    if not entries:
+        raise RuntimeError("No transitionProperty entries parsed")
+    return entries
 
 
 def parse_lv_style_props(text: str) -> dict[str, int]:
@@ -85,9 +103,10 @@ def invert_props(props: dict[str, int]) -> dict[int, str]:
 
 
 def build_compare() -> dict[str, Any]:
-    trans_entries = load_map_transition_entries()
+    trans_text = read_git_file_at_ref(ROOT, TRANS_TS_REF, TRANS_TS_PATH)
+    trans_entries = parse_transition_property(trans_text)
 
-    header = lvgl_header_at_tag(LVGL_REF)
+    header = read_git_file_at_ref(LVGL_DIR, LVGL_REF, LVGL_HEADER)
     props = parse_lv_style_props(header)
     by_id = invert_props(props)
 
@@ -113,10 +132,11 @@ def build_compare() -> dict[str, Any]:
     return {
         "generated_by": GEN_SCRIPT,
         "source": {
-            "transition_map": str(MAP_JSON.relative_to(ROOT)).replace("\\", "/"),
+            "transition_property": TRANS_TS_PATH,
+            "transition_property_ref": TRANS_TS_REF,
             "lvgl_header": LVGL_HEADER,
+            "lvgl_ref": LVGL_REF,
         },
-        "lvgl_ref": LVGL_REF,
         "summary": {
             "entry_count": len(entries),
             "matched": matched_count,
@@ -151,11 +171,13 @@ def render_markdown(data: dict[str, Any]) -> str:
         "```",
         "",
         f"**Entries:** {summary['entry_count']} | "
-        f"**LVGL ref:** `{data['lvgl_ref']}` | "
+        f"**trans.ts ref:** `{data['source']['transition_property_ref']}` | "
+        f"**LVGL ref:** `{data['source']['lvgl_ref']}` | "
         f"**matched:** {summary['matched']} | "
         f"**mismatched:** {summary['mismatched']}",
         "",
-        "**trans id** from `scripts/transition_lvgl_map.json`; **lv base** parsed from `lv_style.h` for **lv symbol** at that id. "
+        f"**trans id** from `{data['source']['transition_property']}` at git ref above; "
+        "**lv base** parsed from `lv_style.h` for **lv symbol** at that id. "
         "**match** = `trans_id` equals `lv_base`.",
         "",
         "## Compare table",
@@ -180,7 +202,7 @@ def render_markdown(data: dict[str, Any]) -> str:
 def print_summary(data: dict[str, Any]) -> None:
     summary = data["summary"]
     print(f"transitionProperty entries: {summary['entry_count']}")
-    print(f"  matched ({data['lvgl_ref']}): {summary['matched']}")
+    print(f"  matched ({data['source']['lvgl_ref']}): {summary['matched']}")
     print(f"  mismatched: {summary['mismatched']}")
 
     if summary["mismatched"]:
@@ -257,7 +279,7 @@ def main() -> int:
         else:
             print(f"{OUTPUT_MD.relative_to(ROOT)} is up to date")
         return 0
-    except (RuntimeError, subprocess.SubprocessError, ValueError) as exc:
+    except (RuntimeError, ValueError) as exc:
         print(exc, file=sys.stderr)
         return 1
 

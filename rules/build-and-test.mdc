@@ -22,6 +22,17 @@ yarn run gen:all:check
 
 `gen:all:check` runs (via `scripts/codegen.py --check`): `lv_conf_gen`, `style_prop_validate`, `style_keys_validate`, `enum_alias_gen`, `style_migration_check`, `normalize_markdown`. Green `gen:all:check` is the main gate.
 
+## Working directory
+
+**Run all `yarn run *`, `python scripts/*.py`, and `python -m unittest` commands from the repo root** (the shell `working_directory` default). These scripts use root-relative paths, so a mismatched cwd breaks them. The classic failure: setting cwd to `doc/wiki` while invoking `python scripts/normalize_markdown.py` -> it looks for `doc/wiki/scripts/...` and fails with `No such file or directory`.
+
+| Need | Command (from repo root) |
+|---|---|
+| Normalize wiki docs | `python scripts/normalize_markdown.py --root doc/wiki` |
+| Wiki Python tests | `yarn run test:wiki` (= `python -m unittest discover -s doc/wiki -p "test_*.py"`) |
+
+Do **not** `cd doc/wiki` to run these; use `-s doc/wiki` / `--root doc/wiki` from the root instead.
+
 ## Build demos/tests before runtime tests
 
 Demo and test harness expect **bundled** JS (not raw JSX):

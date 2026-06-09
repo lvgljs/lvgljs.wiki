@@ -7,9 +7,9 @@ Regenerate with:
 python doc/wiki/transition_lvgl_compare.py
 ```
 
-**Entries:** 84 | **LVGL ref:** `v8.3.0` | **matched:** 84 | **mismatched:** 0
+**Entries:** 84 | **trans.ts ref:** `22819e608442143e8521bbd8e13b594bb59c2d86` | **LVGL ref:** `v8.3.0` | **matched:** 84 | **mismatched:** 0
 
-**trans id** from `scripts/transition_lvgl_map.json`; **lv base** parsed from `lv_style.h` for **lv symbol** at that id. **match** = `trans_id` equals `lv_base`.
+**trans id** from `src/render/react/core/style/pipe/trans.ts` at git ref above; **lv base** parsed from `lv_style.h` for **lv symbol** at that id. **match** = `trans_id` equals `lv_base`.
 
 ## Compare table
 
