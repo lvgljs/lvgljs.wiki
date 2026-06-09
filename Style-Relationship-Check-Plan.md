@@ -170,7 +170,7 @@ Wire into `scripts/codegen.py` after `transition_lvgl_compare.py`.
 extract -> classify -> render
    |          |           |
    |          |           +-> doc/wiki/Style-Relationship-Report.md
-   |          |           +-> scripts/style_relationship_report.json
+   |          |           +-> doc/wiki/style_relationship_report.json
    |          +-> rows + REAL|VIRTUAL|ERROR|UNUSED
    +-> rows: key, internal cppKeys[], lv_symbols[]; claimed union; orphan cppKeys[]
 ```
