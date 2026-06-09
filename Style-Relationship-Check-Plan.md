@@ -158,8 +158,8 @@ Variant and component-branch cppKeys (`width_pct`, `img-opacity`, `font-size-1`,
 ### Entry point
 
 ```powershell
-python scripts/style_relationship.py
-python scripts/style_relationship.py --check
+python doc/wiki/style_relationship.py
+python doc/wiki/style_relationship.py --check
 ```
 
 Wire into `scripts/codegen.py` after `transition_lvgl_compare.py`.
@@ -181,7 +181,7 @@ extract -> classify -> render
 | **classify** | Collapse variants to `lv`; join `transition_lvgl_compare.json`; apply REAL/VIRTUAL/ERROR rules; emit UNUSED for orphan cppKeys |
 | **render** | Single markdown table + JSON; optional appendices |
 
-No intermediate `collected.json` or `style_prop_manifest.json`. Pipe redirects live in `style_pipe_map.json` (explicit, not regex heuristics).
+No intermediate `collected.json` or `style_prop_manifest.json`. Extra pipe wiring lives in `doc/wiki/style_pipe_map.json`: `routes` (style_type key -> cppKey list) and `special_cpp_keys` for handlers outside `StyleManager::styles` (e.g. `transition` via `BasicComponent::setTransition`); rows using a special cppKey are always **VIRTUAL**.
 
 ### Extract: sources
 
@@ -189,7 +189,7 @@ No intermediate `collected.json` or `style_prop_manifest.json`. Pipe redirects l
 |-------|------|---------|
 | style_type keys | `src/render/react/core/style_type.ts` | all `*StyleType` object keys |
 | pipe output keys | `src/render/react/core/style/pipe/*.ts` | `result[...]` writes, padding keys, pct suffix keys |
-| pipe map | `scripts/style_pipe_map.json` (new) | redirects, variant lists (same lv), component branches, composite redirects, shorthand fan-out (diff lv) |
+| pipe map | `doc/wiki/style_pipe_map.json` | `routes` + `special_cpp_keys` (e.g. `transition` -> `setTransition` / `lv_style_set_transition`) |
 | cppKey handlers | `src/render/native/core/style/**/*.cpp` | StyleManager map key + `lv_style_set_*` symbols per handler |
 | transition hub | `doc/wiki/transition_lvgl_compare.json` | read-only at classify time |
 
@@ -197,7 +197,7 @@ No intermediate `collected.json` or `style_prop_manifest.json`. Pipe redirects l
 
 1. **Direct** - style_type name exists in C++ StyleManager map.
 2. **Variants** - percent suffix (`width` + `width_pct` via `ProcessPxOrPercent`); component branches (`font-size` + `font-size-1`, `opacity` + `img-opacity`).
-3. **Redirect / fan-out / composite** - from pipe source + `style_pipe_map.json`.
+3. **Routes** - extra cppKeys from `doc/wiki/style_pipe_map.json` `routes` (redirects, variants, shorthand, composites, ...).
 
 Every collected cppKey must exist in the C++ map; otherwise **ERROR**.
 
@@ -247,12 +247,12 @@ Baseline vs extension: a symbol is **baseline** when it appears as `lv_symbol` i
 | Phase | Task | Status |
 |-------|------|--------|
 | 0 | `transition_lvgl_compare.json` baseline map | Done |
-| 1 | Add `scripts/style_pipe_map.json` (redirects, variants, component branches, composite redirects, shorthand fan-out) | Not started |
-| 2 | `extract`: parsers for style_type, pipe, `style/**/*.cpp`; claimed-cppKeys union | Not started |
-| 3 | `classify`: join compare JSON + REAL/VIRTUAL/ERROR classifier + UNUSED orphans | Not started |
-| 4 | `render`: single-table `Style-Relationship-Report.md` + JSON | Not started |
-| 5 | `style_relationship.py` CLI + `--check` + `codegen.py` hook | Not started |
-| 6 | Fixture tests (width/font-size variant REAL, padding + transform shorthand VIRTUAL, padding-top REAL, flex-flow VIRTUAL, scroll-dir ERROR, flex-align UNUSED, synthetic ERROR) | Not started |
+| 1 | Add `doc/wiki/style_pipe_map.json` (`routes` table) | Done |
+| 2 | `extract`: parsers for style_type, pipe, `style/**/*.cpp`; claimed-cppKeys union | Done |
+| 3 | `classify`: join compare JSON + REAL/VIRTUAL/ERROR classifier + UNUSED orphans | Done |
+| 4 | `render`: single-table `Style-Relationship-Report.md` + JSON | Done |
+| 5 | `doc/wiki/style_relationship.py` CLI + `--check` + `codegen.py` hook | Done |
+| 6 | Fixture tests (width/font-size variant REAL, padding + transform shorthand VIRTUAL, padding-top REAL, flex-flow VIRTUAL, scroll-dir ERROR, flex-align UNUSED) | Done |
 
 ---
 
@@ -260,8 +260,8 @@ Baseline vs extension: a symbol is **baseline** when it appears as `lv_symbol` i
 
 | Problem | Fix in redo |
 |---------|-------------|
-| Three scripts + `collected.json` + `style_prop_manifest.json` | Single `style_relationship.py`, no sidecar manifests |
-| Pipe redirects guessed from regex over pipe source | Explicit `style_pipe_map.json` |
+| Three scripts + `collected.json` + `style_prop_manifest.json` | Single `doc/wiki/style_relationship.py`, no sidecar manifests |
+| Pipe redirects guessed from regex over pipe source | Explicit `style_pipe_map.json` `routes` table |
 | C++ scan missed handlers outside `style.cpp` | Glob `style/**/*.cpp` |
 | Statuses OK / ALIAS / BUG / INTERNAL / REAL_BUG | **REAL \| VIRTUAL \| ERROR \| UNUSED** |
 | Report centered on internal cppKey rows | **style_type key primary;** collapse variant cppKeys to one `lv`; orphan cppKeys as UNUSED rows |
@@ -273,7 +273,7 @@ Baseline vs extension: a symbol is **baseline** when it appears as `lv_symbol` i
 
 ## CI
 
-`style_relationship.py --check` fails when:
+`doc/wiki/style_relationship.py --check` fails when:
 
 - `Style-Relationship-Report.md` or `style_relationship_report.json` is stale
 - `transition_lvgl_compare.json` has `summary.mismatched > 0`
@@ -286,9 +286,9 @@ Fails on any **ERROR** row (style_type key with no internal cppKey, or redirect 
 
 | Item | Proposal |
 |------|----------|
-| `style_pipe_map.json` location | `scripts/style_pipe_map.json` next to other codegen manifests |
+| `style_pipe_map.json` location | `doc/wiki/style_pipe_map.json` next to other wiki codegen inputs |
 | pct / alias / component cppKeys | Listed under parent style_type key `cppKeys` column; not separate primary rows; not UNUSED |
 | `display` + `LV_STYLE_LAYOUT` | VIRTUAL (0 setters); transition column may still show `display` from fallback lookup |
-| `flex-align` | UNUSED until `flex.ts` uncomments `result['flex-align']` and pipe_map claims it under flex alignment keys |
+| `flex-align` | UNUSED until `flex.ts` uncomments `result['flex-align']` and `routes` claims it under flex alignment keys |
 | UNUSED row sort | Append after primary rows; sort orphans by cppKey name |
-| Package vs single file | Start as `scripts/style_relationship.py`; split `extract` / `classify` / `render` modules if it grows |
+| Package vs single file | Start as `doc/wiki/style_relationship.py`; split `extract` / `classify` / `render` modules if it grows |
