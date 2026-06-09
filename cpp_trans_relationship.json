@@ -1,0 +1,2203 @@
+{
+  "generated_by": "doc/wiki/cpp_trans_relationship.py",
+  "sources": {
+    "style_cpp": "src/render/native/core/style/style.cpp",
+    "compare_json": "doc/wiki/transition_lvgl_compare.json"
+  },
+  "summary": {
+    "cpp_key_count": 88,
+    "group_count": 79,
+    "real": 57,
+    "virtual": 22,
+    "baseline_count": 84
+  },
+  "keys": {
+    "cpp_keys": [
+      "align-content",
+      "align-items",
+      "arc-color",
+      "arc-opacity",
+      "arc-rounded",
+      "arc-width",
+      "background-color",
+      "background-grad-color",
+      "background-grad-color-dir",
+      "background-opacity",
+      "border-color",
+      "border-opacity",
+      "border-radius",
+      "border-side",
+      "border-width",
+      "chart-scaleX",
+      "chart-scaleY",
+      "column-spacing",
+      "display",
+      "flex-align",
+      "flex-flow",
+      "flex-grow",
+      "font-size",
+      "font-size-1",
+      "grid-align",
+      "grid-child",
+      "grid-template",
+      "height",
+      "height_pct",
+      "img-opacity",
+      "img-origin",
+      "img-rotate",
+      "img-scale",
+      "justify-content",
+      "left",
+      "left_pct",
+      "letter-spacing",
+      "line-color",
+      "line-rounded",
+      "line-spacing",
+      "line-width",
+      "max-height",
+      "max-height_pct",
+      "max-width",
+      "max-width_pct",
+      "min-height",
+      "min-height_pct",
+      "min-width",
+      "min-width_pct",
+      "opacity",
+      "outline-color",
+      "outline-opacity",
+      "outline-padding",
+      "outline-width",
+      "overflow",
+      "overflow-scrolling",
+      "padding-bottom",
+      "padding-left",
+      "padding-right",
+      "padding-top",
+      "position",
+      "recolor",
+      "recolor-opacity",
+      "rotate",
+      "row-spacing",
+      "scale",
+      "scroll-enable-snap",
+      "scroll-snap-x",
+      "scroll-snap-y",
+      "shadow-color",
+      "shadow-offset-x",
+      "shadow-offset-y",
+      "shadow-opacity",
+      "shadow-spread",
+      "shadow-width",
+      "style-transition-time",
+      "text-align",
+      "text-color",
+      "text-decoration",
+      "text-overflow",
+      "top",
+      "top_pct",
+      "transform-height",
+      "transform-width",
+      "translateX",
+      "translateY",
+      "width",
+      "width_pct"
+    ],
+    "baseline": [
+      {
+        "trans_key": "width",
+        "lv_symbol": "LV_STYLE_WIDTH"
+      },
+      {
+        "trans_key": "min-width",
+        "lv_symbol": "LV_STYLE_MIN_WIDTH"
+      },
+      {
+        "trans_key": "max-width",
+        "lv_symbol": "LV_STYLE_MAX_WIDTH"
+      },
+      {
+        "trans_key": "height",
+        "lv_symbol": "LV_STYLE_HEIGHT"
+      },
+      {
+        "trans_key": "min-height",
+        "lv_symbol": "LV_STYLE_MIN_HEIGHT"
+      },
+      {
+        "trans_key": "max-height",
+        "lv_symbol": "LV_STYLE_MAX_HEIGHT"
+      },
+      {
+        "trans_key": "left",
+        "lv_symbol": "LV_STYLE_X"
+      },
+      {
+        "trans_key": "top",
+        "lv_symbol": "LV_STYLE_Y"
+      },
+      {
+        "trans_key": "align",
+        "lv_symbol": "LV_STYLE_ALIGN"
+      },
+      {
+        "trans_key": "display",
+        "lv_symbol": "LV_STYLE_LAYOUT"
+      },
+      {
+        "trans_key": "border-radius",
+        "lv_symbol": "LV_STYLE_RADIUS"
+      },
+      {
+        "trans_key": "padding-top",
+        "lv_symbol": "LV_STYLE_PAD_TOP"
+      },
+      {
+        "trans_key": "padding-bottom",
+        "lv_symbol": "LV_STYLE_PAD_BOTTOM"
+      },
+      {
+        "trans_key": "padding-left",
+        "lv_symbol": "LV_STYLE_PAD_LEFT"
+      },
+      {
+        "trans_key": "padding-right",
+        "lv_symbol": "LV_STYLE_PAD_RIGHT"
+      },
+      {
+        "trans_key": "padding-row",
+        "lv_symbol": "LV_STYLE_PAD_ROW"
+      },
+      {
+        "trans_key": "padding-column",
+        "lv_symbol": "LV_STYLE_PAD_COLUMN"
+      },
+      {
+        "trans_key": "base-dir",
+        "lv_symbol": "LV_STYLE_BASE_DIR"
+      },
+      {
+        "trans_key": "clip-corner",
+        "lv_symbol": "LV_STYLE_CLIP_CORNER"
+      },
+      {
+        "trans_key": "background-color",
+        "lv_symbol": "LV_STYLE_BG_COLOR"
+      },
+      {
+        "trans_key": "background-opacity",
+        "lv_symbol": "LV_STYLE_BG_OPA"
+      },
+      {
+        "trans_key": "background-grad-color",
+        "lv_symbol": "LV_STYLE_BG_GRAD_COLOR"
+      },
+      {
+        "trans_key": "background-grad-dir",
+        "lv_symbol": "LV_STYLE_BG_GRAD_DIR"
+      },
+      {
+        "trans_key": "background-main-stop",
+        "lv_symbol": "LV_STYLE_BG_MAIN_STOP"
+      },
+      {
+        "trans_key": "background-grad-stop",
+        "lv_symbol": "LV_STYLE_BG_GRAD_STOP"
+      },
+      {
+        "trans_key": "background-grad",
+        "lv_symbol": "LV_STYLE_BG_GRAD"
+      },
+      {
+        "trans_key": "background-dither-mode",
+        "lv_symbol": "LV_STYLE_BG_DITHER_MODE"
+      },
+      {
+        "trans_key": "background-image",
+        "lv_symbol": "LV_STYLE_BG_IMG_SRC"
+      },
+      {
+        "trans_key": "background-image-opacity",
+        "lv_symbol": "LV_STYLE_BG_IMG_OPA"
+      },
+      {
+        "trans_key": "background-image-recolor",
+        "lv_symbol": "LV_STYLE_BG_IMG_RECOLOR"
+      },
+      {
+        "trans_key": "background-image-recolor-opacity",
+        "lv_symbol": "LV_STYLE_BG_IMG_RECOLOR_OPA"
+      },
+      {
+        "trans_key": "background-image-tiled",
+        "lv_symbol": "LV_STYLE_BG_IMG_TILED"
+      },
+      {
+        "trans_key": "border-color",
+        "lv_symbol": "LV_STYLE_BORDER_COLOR"
+      },
+      {
+        "trans_key": "border-opacity",
+        "lv_symbol": "LV_STYLE_BORDER_OPA"
+      },
+      {
+        "trans_key": "border-width",
+        "lv_symbol": "LV_STYLE_BORDER_WIDTH"
+      },
+      {
+        "trans_key": "border-side",
+        "lv_symbol": "LV_STYLE_BORDER_SIDE"
+      },
+      {
+        "trans_key": "boder-post",
+        "lv_symbol": "LV_STYLE_BORDER_POST"
+      },
+      {
+        "trans_key": "outline-width",
+        "lv_symbol": "LV_STYLE_OUTLINE_WIDTH"
+      },
+      {
+        "trans_key": "outline-color",
+        "lv_symbol": "LV_STYLE_OUTLINE_COLOR"
+      },
+      {
+        "trans_key": "outline-opacity",
+        "lv_symbol": "LV_STYLE_OUTLINE_OPA"
+      },
+      {
+        "trans_key": "outline-padding",
+        "lv_symbol": "LV_STYLE_OUTLINE_PAD"
+      },
+      {
+        "trans_key": "shadow-width",
+        "lv_symbol": "LV_STYLE_SHADOW_WIDTH"
+      },
+      {
+        "trans_key": "shadow-ofs-x",
+        "lv_symbol": "LV_STYLE_SHADOW_OFS_X"
+      },
+      {
+        "trans_key": "shadow-ofs-y",
+        "lv_symbol": "LV_STYLE_SHADOW_OFS_Y"
+      },
+      {
+        "trans_key": "shadow-spread",
+        "lv_symbol": "LV_STYLE_SHADOW_SPREAD"
+      },
+      {
+        "trans_key": "shadow-color",
+        "lv_symbol": "LV_STYLE_SHADOW_COLOR"
+      },
+      {
+        "trans_key": "shadow-opacity",
+        "lv_symbol": "LV_STYLE_SHADOW_OPA"
+      },
+      {
+        "trans_key": "img-opacity",
+        "lv_symbol": "LV_STYLE_IMG_OPA"
+      },
+      {
+        "trans_key": "img-recolor",
+        "lv_symbol": "LV_STYLE_IMG_RECOLOR"
+      },
+      {
+        "trans_key": "img-recolor-opacity",
+        "lv_symbol": "LV_STYLE_IMG_RECOLOR_OPA"
+      },
+      {
+        "trans_key": "line-width",
+        "lv_symbol": "LV_STYLE_LINE_WIDTH"
+      },
+      {
+        "trans_key": "line-dash-width",
+        "lv_symbol": "LV_STYLE_LINE_DASH_WIDTH"
+      },
+      {
+        "trans_key": "line-dash-gap",
+        "lv_symbol": "LV_STYLE_LINE_DASH_GAP"
+      },
+      {
+        "trans_key": "line-rounded",
+        "lv_symbol": "LV_STYLE_LINE_ROUNDED"
+      },
+      {
+        "trans_key": "line-color",
+        "lv_symbol": "LV_STYLE_LINE_COLOR"
+      },
+      {
+        "trans_key": "line-opacity",
+        "lv_symbol": "LV_STYLE_LINE_OPA"
+      },
+      {
+        "trans_key": "arc-width",
+        "lv_symbol": "LV_STYLE_ARC_WIDTH"
+      },
+      {
+        "trans_key": "arc-rounded",
+        "lv_symbol": "LV_STYLE_ARC_ROUNDED"
+      },
+      {
+        "trans_key": "arc-color",
+        "lv_symbol": "LV_STYLE_ARC_COLOR"
+      },
+      {
+        "trans_key": "arc-opacity",
+        "lv_symbol": "LV_STYLE_ARC_OPA"
+      },
+      {
+        "trans_key": "arc-image",
+        "lv_symbol": "LV_STYLE_ARC_IMG_SRC"
+      },
+      {
+        "trans_key": "text-color",
+        "lv_symbol": "LV_STYLE_TEXT_COLOR"
+      },
+      {
+        "trans_key": "text-opacity",
+        "lv_symbol": "LV_STYLE_TEXT_OPA"
+      },
+      {
+        "trans_key": "font-size",
+        "lv_symbol": "LV_STYLE_TEXT_FONT"
+      },
+      {
+        "trans_key": "letter-spacing",
+        "lv_symbol": "LV_STYLE_TEXT_LETTER_SPACE"
+      },
+      {
+        "trans_key": "line-height",
+        "lv_symbol": "LV_STYLE_TEXT_LINE_SPACE"
+      },
+      {
+        "trans_key": "text-decor",
+        "lv_symbol": "LV_STYLE_TEXT_DECOR"
+      },
+      {
+        "trans_key": "text-align",
+        "lv_symbol": "LV_STYLE_TEXT_ALIGN"
+      },
+      {
+        "trans_key": "opacity",
+        "lv_symbol": "LV_STYLE_OPA"
+      },
+      {
+        "trans_key": "color-filter-dsc",
+        "lv_symbol": "LV_STYLE_COLOR_FILTER_DSC"
+      },
+      {
+        "trans_key": "color-filter-opacity",
+        "lv_symbol": "LV_STYLE_COLOR_FILTER_OPA"
+      },
+      {
+        "trans_key": "animate",
+        "lv_symbol": "LV_STYLE_ANIM"
+      },
+      {
+        "trans_key": "animate-time",
+        "lv_symbol": "LV_STYLE_ANIM_TIME"
+      },
+      {
+        "trans_key": "animate-speed",
+        "lv_symbol": "LV_STYLE_ANIM_SPEED"
+      },
+      {
+        "trans_key": "transition",
+        "lv_symbol": "LV_STYLE_TRANSITION"
+      },
+      {
+        "trans_key": "blend-mode",
+        "lv_symbol": "LV_STYLE_BLEND_MODE"
+      },
+      {
+        "trans_key": "transform-width",
+        "lv_symbol": "LV_STYLE_TRANSFORM_WIDTH"
+      },
+      {
+        "trans_key": "transform-height",
+        "lv_symbol": "LV_STYLE_TRANSFORM_HEIGHT"
+      },
+      {
+        "trans_key": "translate-x",
+        "lv_symbol": "LV_STYLE_TRANSLATE_X"
+      },
+      {
+        "trans_key": "translate-y",
+        "lv_symbol": "LV_STYLE_TRANSLATE_Y"
+      },
+      {
+        "trans_key": "transform-scale",
+        "lv_symbol": "LV_STYLE_TRANSFORM_ZOOM"
+      },
+      {
+        "trans_key": "transform-rotate",
+        "lv_symbol": "LV_STYLE_TRANSFORM_ANGLE"
+      },
+      {
+        "trans_key": "transform-pivot-x",
+        "lv_symbol": "LV_STYLE_TRANSFORM_PIVOT_X"
+      },
+      {
+        "trans_key": "transform-pivot-y",
+        "lv_symbol": "LV_STYLE_TRANSFORM_PIVOT_Y"
+      }
+    ]
+  },
+  "raw": [
+    {
+      "cpp_key": "width",
+      "handler": "CompSetWidth",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_WIDTH",
+          "trans_key": "width"
+        }
+      ]
+    },
+    {
+      "cpp_key": "max-width",
+      "handler": "CompSetMaxWidth",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_MAX_WIDTH",
+          "trans_key": "max-width"
+        }
+      ]
+    },
+    {
+      "cpp_key": "max-width_pct",
+      "handler": "CompSetMaxWidthPch",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_MAX_WIDTH",
+          "trans_key": "max-width"
+        }
+      ]
+    },
+    {
+      "cpp_key": "min-width",
+      "handler": "CompSetMinWidth",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_MIN_WIDTH",
+          "trans_key": "min-width"
+        }
+      ]
+    },
+    {
+      "cpp_key": "min-width_pct",
+      "handler": "CompSetMinWidthPch",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_MIN_WIDTH",
+          "trans_key": "min-width"
+        }
+      ]
+    },
+    {
+      "cpp_key": "height",
+      "handler": "CompSetHeight",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_HEIGHT",
+          "trans_key": "height"
+        }
+      ]
+    },
+    {
+      "cpp_key": "max-height",
+      "handler": "CompSetMaxHeight",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_MAX_HEIGHT",
+          "trans_key": "max-height"
+        }
+      ]
+    },
+    {
+      "cpp_key": "max-height_pct",
+      "handler": "CompSetMaxHeightPch",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_MAX_HEIGHT",
+          "trans_key": "max-height"
+        }
+      ]
+    },
+    {
+      "cpp_key": "min-height",
+      "handler": "CompSetMinHeight",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_MIN_HEIGHT",
+          "trans_key": "min-height"
+        }
+      ]
+    },
+    {
+      "cpp_key": "min-height_pct",
+      "handler": "CompSetMinHeightPch",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_MIN_HEIGHT",
+          "trans_key": "min-height"
+        }
+      ]
+    },
+    {
+      "cpp_key": "left",
+      "handler": "CompSetX",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_X",
+          "trans_key": "left"
+        }
+      ]
+    },
+    {
+      "cpp_key": "top",
+      "handler": "CompSetY",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_Y",
+          "trans_key": "top"
+        }
+      ]
+    },
+    {
+      "cpp_key": "width_pct",
+      "handler": "CompSetWidthPch",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_WIDTH",
+          "trans_key": "width"
+        }
+      ]
+    },
+    {
+      "cpp_key": "height_pct",
+      "handler": "CompSetHeightPch",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_HEIGHT",
+          "trans_key": "height"
+        }
+      ]
+    },
+    {
+      "cpp_key": "left_pct",
+      "handler": "CompSetXPch",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_X",
+          "trans_key": "left"
+        }
+      ]
+    },
+    {
+      "cpp_key": "top_pct",
+      "handler": "CompSetYPch",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_Y",
+          "trans_key": "top"
+        }
+      ]
+    },
+    {
+      "cpp_key": "background-color",
+      "handler": "CompSetBackgroundColor",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_BG_COLOR",
+          "trans_key": "background-color"
+        }
+      ]
+    },
+    {
+      "cpp_key": "background-opacity",
+      "handler": "CompSetBackgroundOpacity",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_BG_OPA",
+          "trans_key": "background-opacity"
+        }
+      ]
+    },
+    {
+      "cpp_key": "background-grad-color",
+      "handler": "CompSetBackgroundGradColor",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_BG_GRAD_COLOR",
+          "trans_key": "background-grad-color"
+        }
+      ]
+    },
+    {
+      "cpp_key": "background-grad-color-dir",
+      "handler": "CompSetBackgroundGradColorDir",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_BG_GRAD_DIR",
+          "trans_key": "background-grad-dir"
+        }
+      ]
+    },
+    {
+      "cpp_key": "border-radius",
+      "handler": "CompSetBorderRadius",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_RADIUS",
+          "trans_key": "border-radius"
+        }
+      ]
+    },
+    {
+      "cpp_key": "arc-width",
+      "handler": "CompSetArcWidth",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_ARC_WIDTH",
+          "trans_key": "arc-width"
+        }
+      ]
+    },
+    {
+      "cpp_key": "arc-rounded",
+      "handler": "CompSetArcRounded",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_ARC_ROUNDED",
+          "trans_key": "arc-rounded"
+        }
+      ]
+    },
+    {
+      "cpp_key": "arc-color",
+      "handler": "CompSetArcColor",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_ARC_COLOR",
+          "trans_key": "arc-color"
+        }
+      ]
+    },
+    {
+      "cpp_key": "arc-opacity",
+      "handler": "CompSetArcOpacity",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_ARC_OPA",
+          "trans_key": "arc-opacity"
+        }
+      ]
+    },
+    {
+      "cpp_key": "display",
+      "handler": "CompSetDisplay",
+      "setter_count": 0,
+      "slots": []
+    },
+    {
+      "cpp_key": "flex-align",
+      "handler": "CompSetFlexAlign",
+      "setter_count": 0,
+      "slots": []
+    },
+    {
+      "cpp_key": "flex-flow",
+      "handler": "CompSetFlexFlow",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_FLEX_FLOW",
+          "trans_key": ""
+        }
+      ]
+    },
+    {
+      "cpp_key": "flex-grow",
+      "handler": "CompSetFlexGrow",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_FLEX_GROW",
+          "trans_key": ""
+        }
+      ]
+    },
+    {
+      "cpp_key": "justify-content",
+      "handler": "CompSetJustifyContent",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_FLEX_MAIN_PLACE",
+          "trans_key": ""
+        }
+      ]
+    },
+    {
+      "cpp_key": "align-items",
+      "handler": "CompSetAlignItems",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_FLEX_CROSS_PLACE",
+          "trans_key": ""
+        }
+      ]
+    },
+    {
+      "cpp_key": "align-content",
+      "handler": "CompSetAlignContent",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_FLEX_TRACK_PLACE",
+          "trans_key": ""
+        }
+      ]
+    },
+    {
+      "cpp_key": "padding-left",
+      "handler": "CompSetPaddingLeft",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_PAD_LEFT",
+          "trans_key": "padding-left"
+        }
+      ]
+    },
+    {
+      "cpp_key": "padding-right",
+      "handler": "CompSetPaddingRight",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_PAD_RIGHT",
+          "trans_key": "padding-right"
+        }
+      ]
+    },
+    {
+      "cpp_key": "padding-bottom",
+      "handler": "CompSetPaddingBottom",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_PAD_BOTTOM",
+          "trans_key": "padding-bottom"
+        }
+      ]
+    },
+    {
+      "cpp_key": "padding-top",
+      "handler": "CompSetPaddingTop",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_PAD_TOP",
+          "trans_key": "padding-top"
+        }
+      ]
+    },
+    {
+      "cpp_key": "border-width",
+      "handler": "CompSetBorderWidth",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_BORDER_WIDTH",
+          "trans_key": "border-width"
+        }
+      ]
+    },
+    {
+      "cpp_key": "border-opacity",
+      "handler": "CompSetBorderOpacity",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_BORDER_OPA",
+          "trans_key": "border-opacity"
+        }
+      ]
+    },
+    {
+      "cpp_key": "border-color",
+      "handler": "CompSetBorderColor",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_BORDER_COLOR",
+          "trans_key": "border-color"
+        }
+      ]
+    },
+    {
+      "cpp_key": "border-side",
+      "handler": "CompSetBorderSide",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_BORDER_SIDE",
+          "trans_key": "border-side"
+        }
+      ]
+    },
+    {
+      "cpp_key": "outline-width",
+      "handler": "CompSetOutlineWidth",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_OUTLINE_WIDTH",
+          "trans_key": "outline-width"
+        }
+      ]
+    },
+    {
+      "cpp_key": "outline-opacity",
+      "handler": "CompSetOutlineOpacity",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_OUTLINE_OPA",
+          "trans_key": "outline-opacity"
+        }
+      ]
+    },
+    {
+      "cpp_key": "outline-color",
+      "handler": "CompSetOutlineColor",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_OUTLINE_COLOR",
+          "trans_key": "outline-color"
+        }
+      ]
+    },
+    {
+      "cpp_key": "outline-padding",
+      "handler": "CompSetOutlinePadding",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_OUTLINE_PAD",
+          "trans_key": "outline-padding"
+        }
+      ]
+    },
+    {
+      "cpp_key": "font-size",
+      "handler": "CompSetFontSize",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_TEXT_FONT",
+          "trans_key": "font-size"
+        }
+      ]
+    },
+    {
+      "cpp_key": "font-size-1",
+      "handler": "CompSetFontSize1",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_TEXT_FONT",
+          "trans_key": "font-size"
+        }
+      ]
+    },
+    {
+      "cpp_key": "text-overflow",
+      "handler": "CompSetTextOverFLow",
+      "setter_count": 0,
+      "slots": []
+    },
+    {
+      "cpp_key": "letter-spacing",
+      "handler": "CompSetLetterSpacing",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_TEXT_LETTER_SPACE",
+          "trans_key": "letter-spacing"
+        }
+      ]
+    },
+    {
+      "cpp_key": "text-align",
+      "handler": "CompSetTextAlign",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_TEXT_ALIGN",
+          "trans_key": "text-align"
+        }
+      ]
+    },
+    {
+      "cpp_key": "text-decoration",
+      "handler": "CompSetDecoration",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_TEXT_DECOR",
+          "trans_key": "text-decor"
+        }
+      ]
+    },
+    {
+      "cpp_key": "line-spacing",
+      "handler": "CompSetLineSpacing",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_TEXT_LINE_SPACE",
+          "trans_key": "line-height"
+        }
+      ]
+    },
+    {
+      "cpp_key": "overflow-scrolling",
+      "handler": "CompSetOverFlowScrolling",
+      "setter_count": 0,
+      "slots": []
+    },
+    {
+      "cpp_key": "overflow",
+      "handler": "CompSetOverflow",
+      "setter_count": 0,
+      "slots": []
+    },
+    {
+      "cpp_key": "scroll-snap-x",
+      "handler": "CompSetScrollSnapX",
+      "setter_count": 0,
+      "slots": []
+    },
+    {
+      "cpp_key": "scroll-snap-y",
+      "handler": "CompSetScrollSnapY",
+      "setter_count": 0,
+      "slots": []
+    },
+    {
+      "cpp_key": "scroll-enable-snap",
+      "handler": "CompScrollEnableSnap",
+      "setter_count": 0,
+      "slots": []
+    },
+    {
+      "cpp_key": "opacity",
+      "handler": "CompSetOpacity",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_OPA",
+          "trans_key": "opacity"
+        }
+      ]
+    },
+    {
+      "cpp_key": "img-opacity",
+      "handler": "CompSetImgOpacity",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_IMG_OPA",
+          "trans_key": "img-opacity"
+        }
+      ]
+    },
+    {
+      "cpp_key": "recolor-opacity",
+      "handler": "CompRecolorOpacity",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_IMG_RECOLOR_OPA",
+          "trans_key": "img-recolor-opacity"
+        }
+      ]
+    },
+    {
+      "cpp_key": "translateX",
+      "handler": "CompSetTranslateX",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_TRANSLATE_X",
+          "trans_key": "translate-x"
+        }
+      ]
+    },
+    {
+      "cpp_key": "translateY",
+      "handler": "CompSetTranslateY",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_TRANSLATE_Y",
+          "trans_key": "translate-y"
+        }
+      ]
+    },
+    {
+      "cpp_key": "scale",
+      "handler": "CompSetScale",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_TRANSFORM_ZOOM",
+          "trans_key": "transform-scale"
+        }
+      ]
+    },
+    {
+      "cpp_key": "rotate",
+      "handler": "CompSetRotate",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_TRANSFORM_ANGLE",
+          "trans_key": "transform-rotate"
+        }
+      ]
+    },
+    {
+      "cpp_key": "img-scale",
+      "handler": "CompSetImgScale",
+      "setter_count": 0,
+      "slots": []
+    },
+    {
+      "cpp_key": "img-rotate",
+      "handler": "CompSetImgRotate",
+      "setter_count": 0,
+      "slots": []
+    },
+    {
+      "cpp_key": "img-origin",
+      "handler": "CompSetTransformOrigin",
+      "setter_count": 0,
+      "slots": []
+    },
+    {
+      "cpp_key": "chart-scaleX",
+      "handler": "CompSetChartScaleX",
+      "setter_count": 0,
+      "slots": []
+    },
+    {
+      "cpp_key": "chart-scaleY",
+      "handler": "CompSetChartScaleY",
+      "setter_count": 0,
+      "slots": []
+    },
+    {
+      "cpp_key": "transform-width",
+      "handler": "CompSetTransformWidth",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_TRANSFORM_WIDTH",
+          "trans_key": "transform-width"
+        }
+      ]
+    },
+    {
+      "cpp_key": "transform-height",
+      "handler": "CompSetTransformHeight",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_TRANSFORM_HEIGHT",
+          "trans_key": "transform-height"
+        }
+      ]
+    },
+    {
+      "cpp_key": "style-transition-time",
+      "handler": "CompSetStyleTransitionTime",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_ANIM_TIME",
+          "trans_key": "animate-time"
+        }
+      ]
+    },
+    {
+      "cpp_key": "text-color",
+      "handler": "CompSetTextColor",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_TEXT_COLOR",
+          "trans_key": "text-color"
+        }
+      ]
+    },
+    {
+      "cpp_key": "recolor",
+      "handler": "CompSetRecolor",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_IMG_RECOLOR",
+          "trans_key": "img-recolor"
+        }
+      ]
+    },
+    {
+      "cpp_key": "row-spacing",
+      "handler": "CompSetRowSpacing",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_PAD_ROW",
+          "trans_key": "padding-row"
+        }
+      ]
+    },
+    {
+      "cpp_key": "column-spacing",
+      "handler": "CompSetColumnSpacing",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_PAD_COLUMN",
+          "trans_key": "padding-column"
+        }
+      ]
+    },
+    {
+      "cpp_key": "line-width",
+      "handler": "CompSetLineWidth",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_LINE_WIDTH",
+          "trans_key": "line-width"
+        }
+      ]
+    },
+    {
+      "cpp_key": "line-color",
+      "handler": "CompSetLineColor",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_LINE_COLOR",
+          "trans_key": "line-color"
+        }
+      ]
+    },
+    {
+      "cpp_key": "line-rounded",
+      "handler": "CompSetLineRounded",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_LINE_ROUNDED",
+          "trans_key": "line-rounded"
+        }
+      ]
+    },
+    {
+      "cpp_key": "shadow-width",
+      "handler": "CompSetShadowWidth",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_SHADOW_WIDTH",
+          "trans_key": "shadow-width"
+        }
+      ]
+    },
+    {
+      "cpp_key": "shadow-color",
+      "handler": "CompSetShadowColor",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_SHADOW_COLOR",
+          "trans_key": "shadow-color"
+        }
+      ]
+    },
+    {
+      "cpp_key": "shadow-spread",
+      "handler": "CompSetShadowSpread",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_SHADOW_SPREAD",
+          "trans_key": "shadow-spread"
+        }
+      ]
+    },
+    {
+      "cpp_key": "shadow-opacity",
+      "handler": "CompSetShadowOpacity",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_SHADOW_OPA",
+          "trans_key": "shadow-opacity"
+        }
+      ]
+    },
+    {
+      "cpp_key": "shadow-offset-x",
+      "handler": "CompSetOffsetX",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_SHADOW_OFS_X",
+          "trans_key": "shadow-ofs-x"
+        }
+      ]
+    },
+    {
+      "cpp_key": "shadow-offset-y",
+      "handler": "CompSetOffsetY",
+      "setter_count": 1,
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_SHADOW_OFS_Y",
+          "trans_key": "shadow-ofs-y"
+        }
+      ]
+    },
+    {
+      "cpp_key": "position",
+      "handler": "CompSetPosition",
+      "setter_count": 0,
+      "slots": []
+    },
+    {
+      "cpp_key": "grid-template",
+      "handler": "CompGridColumnRow",
+      "setter_count": 0,
+      "slots": []
+    },
+    {
+      "cpp_key": "grid-child",
+      "handler": "CompSetGridChild",
+      "setter_count": 0,
+      "slots": []
+    },
+    {
+      "cpp_key": "grid-align",
+      "handler": "CompsetGridAlign",
+      "setter_count": 0,
+      "slots": []
+    }
+  ],
+  "groups": [
+    {
+      "cpp_keys": [
+        "arc-color"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_ARC_COLOR",
+          "trans_key": "arc-color"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "arc-opacity"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_ARC_OPA",
+          "trans_key": "arc-opacity"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "arc-rounded"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_ARC_ROUNDED",
+          "trans_key": "arc-rounded"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "arc-width"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_ARC_WIDTH",
+          "trans_key": "arc-width"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "background-color"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_BG_COLOR",
+          "trans_key": "background-color"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "background-grad-color"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_BG_GRAD_COLOR",
+          "trans_key": "background-grad-color"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "background-grad-color-dir"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_BG_GRAD_DIR",
+          "trans_key": "background-grad-dir"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "background-opacity"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_BG_OPA",
+          "trans_key": "background-opacity"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "border-color"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_BORDER_COLOR",
+          "trans_key": "border-color"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "border-opacity"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_BORDER_OPA",
+          "trans_key": "border-opacity"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "border-radius"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_RADIUS",
+          "trans_key": "border-radius"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "border-side"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_BORDER_SIDE",
+          "trans_key": "border-side"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "border-width"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_BORDER_WIDTH",
+          "trans_key": "border-width"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "column-spacing"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_PAD_COLUMN",
+          "trans_key": "padding-column"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "font-size",
+        "font-size-1"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_TEXT_FONT",
+          "trans_key": "font-size"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "height",
+        "height_pct"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_HEIGHT",
+          "trans_key": "height"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "img-opacity"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_IMG_OPA",
+          "trans_key": "img-opacity"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "left",
+        "left_pct"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_X",
+          "trans_key": "left"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "letter-spacing"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_TEXT_LETTER_SPACE",
+          "trans_key": "letter-spacing"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "line-color"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_LINE_COLOR",
+          "trans_key": "line-color"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "line-rounded"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_LINE_ROUNDED",
+          "trans_key": "line-rounded"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "line-spacing"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_TEXT_LINE_SPACE",
+          "trans_key": "line-height"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "line-width"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_LINE_WIDTH",
+          "trans_key": "line-width"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "max-height",
+        "max-height_pct"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_MAX_HEIGHT",
+          "trans_key": "max-height"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "max-width",
+        "max-width_pct"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_MAX_WIDTH",
+          "trans_key": "max-width"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "min-height",
+        "min-height_pct"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_MIN_HEIGHT",
+          "trans_key": "min-height"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "min-width",
+        "min-width_pct"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_MIN_WIDTH",
+          "trans_key": "min-width"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "opacity"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_OPA",
+          "trans_key": "opacity"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "outline-color"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_OUTLINE_COLOR",
+          "trans_key": "outline-color"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "outline-opacity"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_OUTLINE_OPA",
+          "trans_key": "outline-opacity"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "outline-padding"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_OUTLINE_PAD",
+          "trans_key": "outline-padding"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "outline-width"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_OUTLINE_WIDTH",
+          "trans_key": "outline-width"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "padding-bottom"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_PAD_BOTTOM",
+          "trans_key": "padding-bottom"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "padding-left"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_PAD_LEFT",
+          "trans_key": "padding-left"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "padding-right"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_PAD_RIGHT",
+          "trans_key": "padding-right"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "padding-top"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_PAD_TOP",
+          "trans_key": "padding-top"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "recolor"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_IMG_RECOLOR",
+          "trans_key": "img-recolor"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "recolor-opacity"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_IMG_RECOLOR_OPA",
+          "trans_key": "img-recolor-opacity"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "rotate"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_TRANSFORM_ANGLE",
+          "trans_key": "transform-rotate"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "row-spacing"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_PAD_ROW",
+          "trans_key": "padding-row"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "scale"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_TRANSFORM_ZOOM",
+          "trans_key": "transform-scale"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "shadow-color"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_SHADOW_COLOR",
+          "trans_key": "shadow-color"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "shadow-offset-x"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_SHADOW_OFS_X",
+          "trans_key": "shadow-ofs-x"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "shadow-offset-y"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_SHADOW_OFS_Y",
+          "trans_key": "shadow-ofs-y"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "shadow-opacity"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_SHADOW_OPA",
+          "trans_key": "shadow-opacity"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "shadow-spread"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_SHADOW_SPREAD",
+          "trans_key": "shadow-spread"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "shadow-width"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_SHADOW_WIDTH",
+          "trans_key": "shadow-width"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "style-transition-time"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_ANIM_TIME",
+          "trans_key": "animate-time"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "text-align"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_TEXT_ALIGN",
+          "trans_key": "text-align"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "text-color"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_TEXT_COLOR",
+          "trans_key": "text-color"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "text-decoration"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_TEXT_DECOR",
+          "trans_key": "text-decor"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "top",
+        "top_pct"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_Y",
+          "trans_key": "top"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "transform-height"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_TRANSFORM_HEIGHT",
+          "trans_key": "transform-height"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "transform-width"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_TRANSFORM_WIDTH",
+          "trans_key": "transform-width"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "translateX"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_TRANSLATE_X",
+          "trans_key": "translate-x"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "translateY"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_TRANSLATE_Y",
+          "trans_key": "translate-y"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "width",
+        "width_pct"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_WIDTH",
+          "trans_key": "width"
+        }
+      ],
+      "status": "REAL"
+    },
+    {
+      "cpp_keys": [
+        "align-content"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_FLEX_TRACK_PLACE",
+          "trans_key": ""
+        }
+      ],
+      "status": "VIRTUAL"
+    },
+    {
+      "cpp_keys": [
+        "align-items"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_FLEX_CROSS_PLACE",
+          "trans_key": ""
+        }
+      ],
+      "status": "VIRTUAL"
+    },
+    {
+      "cpp_keys": [
+        "chart-scaleX"
+      ],
+      "slots": [],
+      "status": "VIRTUAL"
+    },
+    {
+      "cpp_keys": [
+        "chart-scaleY"
+      ],
+      "slots": [],
+      "status": "VIRTUAL"
+    },
+    {
+      "cpp_keys": [
+        "display"
+      ],
+      "slots": [],
+      "status": "VIRTUAL"
+    },
+    {
+      "cpp_keys": [
+        "flex-align"
+      ],
+      "slots": [],
+      "status": "VIRTUAL"
+    },
+    {
+      "cpp_keys": [
+        "flex-flow"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_FLEX_FLOW",
+          "trans_key": ""
+        }
+      ],
+      "status": "VIRTUAL"
+    },
+    {
+      "cpp_keys": [
+        "flex-grow"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_FLEX_GROW",
+          "trans_key": ""
+        }
+      ],
+      "status": "VIRTUAL"
+    },
+    {
+      "cpp_keys": [
+        "grid-align"
+      ],
+      "slots": [],
+      "status": "VIRTUAL"
+    },
+    {
+      "cpp_keys": [
+        "grid-child"
+      ],
+      "slots": [],
+      "status": "VIRTUAL"
+    },
+    {
+      "cpp_keys": [
+        "grid-template"
+      ],
+      "slots": [],
+      "status": "VIRTUAL"
+    },
+    {
+      "cpp_keys": [
+        "img-origin"
+      ],
+      "slots": [],
+      "status": "VIRTUAL"
+    },
+    {
+      "cpp_keys": [
+        "img-rotate"
+      ],
+      "slots": [],
+      "status": "VIRTUAL"
+    },
+    {
+      "cpp_keys": [
+        "img-scale"
+      ],
+      "slots": [],
+      "status": "VIRTUAL"
+    },
+    {
+      "cpp_keys": [
+        "justify-content"
+      ],
+      "slots": [
+        {
+          "lv_symbol": "LV_STYLE_FLEX_MAIN_PLACE",
+          "trans_key": ""
+        }
+      ],
+      "status": "VIRTUAL"
+    },
+    {
+      "cpp_keys": [
+        "overflow"
+      ],
+      "slots": [],
+      "status": "VIRTUAL"
+    },
+    {
+      "cpp_keys": [
+        "overflow-scrolling"
+      ],
+      "slots": [],
+      "status": "VIRTUAL"
+    },
+    {
+      "cpp_keys": [
+        "position"
+      ],
+      "slots": [],
+      "status": "VIRTUAL"
+    },
+    {
+      "cpp_keys": [
+        "scroll-enable-snap"
+      ],
+      "slots": [],
+      "status": "VIRTUAL"
+    },
+    {
+      "cpp_keys": [
+        "scroll-snap-x"
+      ],
+      "slots": [],
+      "status": "VIRTUAL"
+    },
+    {
+      "cpp_keys": [
+        "scroll-snap-y"
+      ],
+      "slots": [],
+      "status": "VIRTUAL"
+    },
+    {
+      "cpp_keys": [
+        "text-overflow"
+      ],
+      "slots": [],
+      "status": "VIRTUAL"
+    }
+  ]
+}

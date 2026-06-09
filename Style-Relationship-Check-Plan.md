@@ -19,10 +19,10 @@ Use ASCII `->` / `<->` in wiki text (see `scripts/normalize_common.py`).
 | # | ID | Title | Focus | Status |
 |---|-----|-------|-------|--------|
 | 0 | `rel-trans-compare` | Baseline compare | [transition_lvgl_compare.json](transition_lvgl_compare.json) | Done |
-| 1 | `rel-cpp-trans` | [Cpp keys to transition keys](#cpp-keys-to-transition-keys) | `cpp_keys` <-> `trans_keys` via `lv_style_set_*` + compare JSON | Pending |
+| 1 | `rel-cpp-trans` | [Cpp keys to transition keys](#cpp-keys-to-transition-keys) | `cpp_keys` <-> `trans_keys` via `lv_style_set_*` + compare JSON | Done |
 | 2 | `rel-style-cpp` | [Style keys to cpp keys](#style-keys-to-cpp-keys) | `style_keys` <-> `cpp_keys` via pipe source | Pending |
-| 3 | `rel-codegen` | Codegen and transition map | Wire `rel-cpp-trans` + `rel-style-cpp` into `scripts/codegen.py`; regen transition map + `trans_type.ts` | Pending |
-| 4 | `rel-fixtures` | Fixture tests | REAL merge, extended VIRTUAL, ERROR, UNUSED | Pending |
+| 3 | `rel-codegen` | Codegen and transition map | Wire `rel-style-cpp` into `scripts/codegen.py`; regen transition map + `trans_type.ts` | Pending |
+| 4 | `rel-fixtures` | Fixture tests | `rel-style-cpp` fixtures; extend `test_cpp_trans_relationship.py` if needed | Pending |
 
 Each track has its own script, JSON, and markdown report. CI fails only on stale output or compare mismatches. **ERROR** rows are informational: they flag style keys the pipe writes but `StyleManager::styles` in `style.cpp` does not handle yet.
 
