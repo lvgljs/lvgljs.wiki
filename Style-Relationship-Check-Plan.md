@@ -181,7 +181,7 @@ extract -> classify -> render
 | **classify** | Collapse variants to `lv`; join `transition_lvgl_compare.json`; apply REAL/VIRTUAL/ERROR rules; emit UNUSED for orphan cppKeys |
 | **render** | Single markdown table + JSON; optional appendices |
 
-No intermediate `collected.json` or `style_prop_manifest.json`. Valid cppKeys come from `StyleManager::styles` in C++; style_type keys map via direct name match plus `routes` in `doc/wiki/style_pipe_map.json`.
+No intermediate `collected.json` or `style_prop_manifest.json`. Valid cppKeys come from `StyleManager::styles` in C++; style_type keys map via direct name match, auto `{key}_pct` pairing when both handlers exist, plus `routes` in `doc/wiki/style_pipe_map.json`.
 
 ### Extract: sources
 
@@ -196,7 +196,8 @@ No intermediate `collected.json` or `style_prop_manifest.json`. Valid cppKeys co
 **Collect internal cppKeys per style_type key** (see [wiring patterns](#pipe-wiring-patterns-from-code) above):
 
 1. **Direct** - style_type name exists in `StyleManager::styles`.
-2. **Routes** - extra cppKeys from `style_pipe_map.json` `routes` (must exist in handlers).
+2. **Percent pair** - when `{key}_pct` also exists in handlers (e.g. `min-height` + `min-height_pct`), both attach to the style_type row; detected in code, not in JSON.
+3. **Routes** - extra cppKeys from `style_pipe_map.json` `routes` (must exist in handlers).
 
 Every collected cppKey must exist in the C++ map; otherwise **ERROR**.
 

@@ -2,7 +2,8 @@
 """Style relationship report: style_type key -> cppKey -> lv -> transition.
 
 Valid cppKeys come from StyleManager::styles in C++. style_type keys map via
-direct name match or the routes table in doc/wiki/style_pipe_map.json.
+direct name match, auto-detected `{key}_pct` pairs, or routes in
+doc/wiki/style_pipe_map.json.
 
 CI: python doc/wiki/style_relationship.py --check
 """
@@ -171,6 +172,10 @@ def load_pipe_map() -> dict[str, Any]:
     return load_manifest(PIPE_MAP_PATH)
 
 
+def pct_cpp_key(style_key: str) -> str:
+    return f"{style_key}_pct"
+
+
 def cpp_keys_for_style_key(
     style_key: str,
     routes: dict[str, list[str]],
@@ -180,6 +185,9 @@ def cpp_keys_for_style_key(
     found: set[str] = set()
     if style_key in handlers:
         found.add(style_key)
+        pct_key = pct_cpp_key(style_key)
+        if pct_key in handlers:
+            found.add(pct_key)
     for dest in routes.get(style_key, []):
         if dest in handlers:
             found.add(dest)
