@@ -9,7 +9,7 @@ Development plans, migration guides, and repeat tasks for the lvgljs project.
 | [Style System Refactor](Style-System-Refactor) | Numeric batch channel for all style properties; phased removal of string dispatch |
 | [Style Refactor Migration Checklist](Style-Refactor-Migration-Checklist) | Phase checkboxes (`style-*` IDs), verification commands, smoke matrix |
 | [Bridge & Component Alignment Plan](Bridge-&-Component-Alignment-Plan) | Keep TS bridge, React wrappers, and C++ `*_wrap.cpp` bindings in sync |
-| [Style Relationship Check Plan](Style-Relationship-Check-Plan) | Two-step check: Step 1 `cpp_keys` <-> `trans_keys`, Step 2 `style_keys` <-> `cpp_keys` |
+| [Style Relationship Check Plan](Style-Relationship-Check-Plan) | `rel-cpp-trans` + `rel-style-cpp`: `cpp_keys` <-> `trans_keys`, then `style_keys` <-> `cpp_keys` |
 
 Related style plans: [Style Relationship Check Plan](Style-Relationship-Check-Plan) complements [Style System Refactor](Style-System-Refactor).
 
@@ -105,5 +105,7 @@ Renumber `#` rows when order changes; IDs stay fixed for checklists. Renaming a 
 - **Retiring a plan.** To remove a plan page, delete the `.md` file and strip its **Plans** row plus every cross-link. **Never** `git checkout HEAD --` or recreate the file because links broke - see [no-auto-recover-deletions](rules/no-auto-recover-deletions).
 - **No Changes section.** Do not add a "Changes", changelog, or edit-history section to plan pages. Completed work is recorded in git history and phase status (`Done`, checkboxes). Keep plans forward-looking only.
 - **No ghost references.** When you remove a phase, task, script, or section from a plan, delete every remaining mention in that plan (phase table rows, execution-order bullets, cross-links, `Partial` / `done` callouts, strikethrough notes). Do not leave pointers to removed work; git history is enough.
-- **Phase headings.** Each phase section is `## Title`. Link phases as `[Title](#title-slug)` in the table Title column, the bullet list under the table, and inline references on the same page. The **ID** column holds the stable slug for checklists only.
+- **Phase not Step.** Use the **Phases** table with **ID** / **Title** for all plan work breakdown. Do **not** label sections or prose as "Step 1", "Step 2", or "Implementation steps".
+- **No phase numbers in prose.** Do **not** write "Phase 0", "Phase 1", etc. in plan body text, subsection titles, or cross-page descriptions. Order lives in the **Phases** table `#` column only. Refer to work by **Title** link (`[Cpp keys to transition keys](#cpp-keys-to-transition-keys)`) or stable **ID** slug (`` `rel-cpp-trans` ``).
+- **Phase headings.** Each phase section is `## Title`. Link phases as `[Title](#title-slug)` in the table Title column and inline on the same page. The **ID** column holds the stable slug for checklists only.
 - **Normalize after edits.** After any change to a plan page under `doc/wiki/`, run `python scripts/normalize_markdown.py --root doc/wiki` from the repo root (or `yarn gen:all`, which includes the same check). Use `--check` in CI to fail when normalization is needed. This keeps dashes, quotes, and line endings ASCII-consistent so `gen:all:check` passes.

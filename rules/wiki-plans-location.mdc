@@ -11,7 +11,7 @@ All **development plans**, **migration guides**, **architecture notes**, and **r
 
 - New plans: `doc/wiki/<Title-Case-With-Hyphens>.md` (match existing pages, e.g. `Style-Relationship-Check-Plan.md`).
 - Register every new plan in [Home.md](../Home.md) under **Plans** (or **Repeat tasks** / **TODO** as appropriate).
-- Follow [Plan conventions](../Home.md#plan-conventions): phases table, forward-looking only, no changelog section.
+- Follow [Plan conventions](../Home.md#plan-conventions): **Phases** table (not "Steps"); no phase numbers in prose; **Title** / **ID** references only; forward-looking, no changelog section.
 - After editing any `doc/wiki/**/*.md`, run `python scripts/normalize_markdown.py --root doc/wiki` from repo root.
 
 ## Forbidden without user approval
