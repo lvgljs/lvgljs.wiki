@@ -230,9 +230,42 @@ Baseline vs extension: a symbol is **baseline** when it appears as `lv_symbol` i
 
 **Classify orphans:** each cppKey in `orphans` -> supplementary row, status **UNUSED**, resolve `lv` from handler when present.
 
+### Key registries and flow
+
+Top-level `keys` in [style_relationship_report.json](style_relationship_report.json) lists three complete indexes (counts in `summary.*_count`):
+
+| Field | Source | Detection |
+|-------|--------|-----------|
+| `style_keys` | `src/render/react/core/style_type.ts` | `parse_style_type_keys()` - all `*StyleType` / `*StyleProp` optional property names |
+| `cpp_keys` | `StyleManager::styles` in `style.cpp` | `parse_cpp_handlers()` - `{"key", &Handler}` map entries + `lv_style_set_*` from `style/**/*.cpp` |
+| `trans_keys` | [transition_lvgl_compare.json](transition_lvgl_compare.json) | map `trans_key` -> `lv_symbol` (LVGL v8.3.0 baseline) |
+
+Per-row wiring:
+
+- **cpp_keys** - `cpp_keys_for_style_key()`: direct name, auto `{key}_pct` pair, plus [style_pipe_map.json](style_pipe_map.json) `routes`.
+- **trans_keys** - `resolve_transition_keys()`: lookup per linked cpp_key via compare JSON / `lv` symbols; not a full copy of all 84 trans_keys.
+
+```text
+style_type.ts          style.cpp StyleManager::styles     transition_lvgl_compare.json
+      |                            |                                    |
+      v                            v                                    v
+  style_keys (81)            cpp_keys (88)                      trans_keys (84 -> lv_symbol)
+      |                            |                                    |
+      +-------- cpp_keys_for_style_key + routes ----------------------+
+      |                            |                                    |
+      v                            v                                    v
+              rows[]: { style_key, cpp_keys[], trans_keys[], lv[], status }
+```
+
+**In short:** `style_keys` and `cpp_keys` are parsed from TypeScript and C++; `trans_keys` is the compare JSON map of `trans_key` -> `lv_symbol`. Rows connect them with direct match, `_pct` auto-pairing, pipe-map routes, and transition lookup. They are three separate universes, not three names for the same 81 keys.
+
 ### Render: report shape
 
-**Main table:** `key | cppKeys | lv | transition | status` (primary style_type rows, then UNUSED orphan rows)
+**JSON:** top-level `keys`: `style_keys` and `cpp_keys` arrays, `trans_keys` map (`trans_key` -> `lv_symbol`); `rows` link one style_key to its cpp_keys/trans_keys/lv/status.
+
+**Main table:** `style_key | cpp_keys | lv | trans_keys | status` (primary style_type rows, then UNUSED orphan rows)
+
+**Title:** `# Style relationship report (N style keys, M cpp_keys, T trans_keys)`
 
 **Summary line:** `REAL n, VIRTUAL m, ERROR k, UNUSED u` | transition `84/84` matched
 

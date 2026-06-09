@@ -1,222 +1,486 @@
 {
   "generated_by": "doc/wiki/style_relationship.py",
+  "keys": {
+    "style_keys": [
+      "arc-width",
+      "arc-color",
+      "arc-rounded",
+      "background-color",
+      "background-grad-color",
+      "background-grad-color-dir",
+      "border-radius",
+      "border-width",
+      "border-color",
+      "border-side",
+      "display",
+      "flex-direction",
+      "flex-wrap",
+      "justify-content",
+      "align-items",
+      "align-content",
+      "flex-grow",
+      "grid-template-columns",
+      "grid-template-rows",
+      "grid-child",
+      "justify-self",
+      "align-self",
+      "grid-column-pos",
+      "grid-row-pos",
+      "grid-column-span",
+      "grid-row-span",
+      "line-width",
+      "line-color",
+      "line-rounded",
+      "style-transition-time",
+      "recolor",
+      "background-opacity",
+      "border-opacity",
+      "outline-opacity",
+      "recolor-opacity",
+      "shadow-opacity",
+      "arc-opacity",
+      "opacity",
+      "outline-width",
+      "outline-color",
+      "outline-padding",
+      "padding",
+      "padding-left",
+      "padding-top",
+      "padding-right",
+      "padding-bottom",
+      "max-height",
+      "min-height",
+      "max-width",
+      "min-width",
+      "row-spacing",
+      "column-spacing",
+      "height",
+      "width",
+      "left",
+      "top",
+      "position",
+      "overflow-scrolling",
+      "scroll-dir",
+      "scroll-snap-x",
+      "scroll-snap-y",
+      "scroll-enable-snap",
+      "overflow",
+      "shadow-width",
+      "shadow-color",
+      "shadow-offset-x",
+      "shadow-offset-y",
+      "shadow-spread",
+      "text-color",
+      "letter-spacing",
+      "line-spacing",
+      "text-overflow",
+      "text-align",
+      "text-decoration",
+      "font-size",
+      "transition-property",
+      "transition-duration",
+      "transition-timing-function",
+      "transition-delay",
+      "transform-origin",
+      "transform"
+    ],
+    "cpp_keys": [
+      "align-content",
+      "align-items",
+      "arc-color",
+      "arc-opacity",
+      "arc-rounded",
+      "arc-width",
+      "background-color",
+      "background-grad-color",
+      "background-grad-color-dir",
+      "background-opacity",
+      "border-color",
+      "border-opacity",
+      "border-radius",
+      "border-side",
+      "border-width",
+      "chart-scaleX",
+      "chart-scaleY",
+      "column-spacing",
+      "display",
+      "flex-align",
+      "flex-flow",
+      "flex-grow",
+      "font-size",
+      "font-size-1",
+      "grid-align",
+      "grid-child",
+      "grid-template",
+      "height",
+      "height_pct",
+      "img-opacity",
+      "img-origin",
+      "img-rotate",
+      "img-scale",
+      "justify-content",
+      "left",
+      "left_pct",
+      "letter-spacing",
+      "line-color",
+      "line-rounded",
+      "line-spacing",
+      "line-width",
+      "max-height",
+      "max-height_pct",
+      "max-width",
+      "max-width_pct",
+      "min-height",
+      "min-height_pct",
+      "min-width",
+      "min-width_pct",
+      "opacity",
+      "outline-color",
+      "outline-opacity",
+      "outline-padding",
+      "outline-width",
+      "overflow",
+      "overflow-scrolling",
+      "padding-bottom",
+      "padding-left",
+      "padding-right",
+      "padding-top",
+      "position",
+      "recolor",
+      "recolor-opacity",
+      "rotate",
+      "row-spacing",
+      "scale",
+      "scroll-enable-snap",
+      "scroll-snap-x",
+      "scroll-snap-y",
+      "shadow-color",
+      "shadow-offset-x",
+      "shadow-offset-y",
+      "shadow-opacity",
+      "shadow-spread",
+      "shadow-width",
+      "style-transition-time",
+      "text-align",
+      "text-color",
+      "text-decoration",
+      "text-overflow",
+      "top",
+      "top_pct",
+      "transform-height",
+      "transform-width",
+      "translateX",
+      "translateY",
+      "width",
+      "width_pct"
+    ],
+    "trans_keys": {
+      "align": "LV_STYLE_ALIGN",
+      "animate": "LV_STYLE_ANIM",
+      "animate-speed": "LV_STYLE_ANIM_SPEED",
+      "animate-time": "LV_STYLE_ANIM_TIME",
+      "arc-color": "LV_STYLE_ARC_COLOR",
+      "arc-image": "LV_STYLE_ARC_IMG_SRC",
+      "arc-opacity": "LV_STYLE_ARC_OPA",
+      "arc-rounded": "LV_STYLE_ARC_ROUNDED",
+      "arc-width": "LV_STYLE_ARC_WIDTH",
+      "background-color": "LV_STYLE_BG_COLOR",
+      "background-dither-mode": "LV_STYLE_BG_DITHER_MODE",
+      "background-grad": "LV_STYLE_BG_GRAD",
+      "background-grad-color": "LV_STYLE_BG_GRAD_COLOR",
+      "background-grad-dir": "LV_STYLE_BG_GRAD_DIR",
+      "background-grad-stop": "LV_STYLE_BG_GRAD_STOP",
+      "background-image": "LV_STYLE_BG_IMG_SRC",
+      "background-image-opacity": "LV_STYLE_BG_IMG_OPA",
+      "background-image-recolor": "LV_STYLE_BG_IMG_RECOLOR",
+      "background-image-recolor-opacity": "LV_STYLE_BG_IMG_RECOLOR_OPA",
+      "background-image-tiled": "LV_STYLE_BG_IMG_TILED",
+      "background-main-stop": "LV_STYLE_BG_MAIN_STOP",
+      "background-opacity": "LV_STYLE_BG_OPA",
+      "base-dir": "LV_STYLE_BASE_DIR",
+      "blend-mode": "LV_STYLE_BLEND_MODE",
+      "boder-post": "LV_STYLE_BORDER_POST",
+      "border-color": "LV_STYLE_BORDER_COLOR",
+      "border-opacity": "LV_STYLE_BORDER_OPA",
+      "border-radius": "LV_STYLE_RADIUS",
+      "border-side": "LV_STYLE_BORDER_SIDE",
+      "border-width": "LV_STYLE_BORDER_WIDTH",
+      "clip-corner": "LV_STYLE_CLIP_CORNER",
+      "color-filter-dsc": "LV_STYLE_COLOR_FILTER_DSC",
+      "color-filter-opacity": "LV_STYLE_COLOR_FILTER_OPA",
+      "display": "LV_STYLE_LAYOUT",
+      "font-size": "LV_STYLE_TEXT_FONT",
+      "height": "LV_STYLE_HEIGHT",
+      "img-opacity": "LV_STYLE_IMG_OPA",
+      "img-recolor": "LV_STYLE_IMG_RECOLOR",
+      "img-recolor-opacity": "LV_STYLE_IMG_RECOLOR_OPA",
+      "left": "LV_STYLE_X",
+      "letter-spacing": "LV_STYLE_TEXT_LETTER_SPACE",
+      "line-color": "LV_STYLE_LINE_COLOR",
+      "line-dash-gap": "LV_STYLE_LINE_DASH_GAP",
+      "line-dash-width": "LV_STYLE_LINE_DASH_WIDTH",
+      "line-height": "LV_STYLE_TEXT_LINE_SPACE",
+      "line-opacity": "LV_STYLE_LINE_OPA",
+      "line-rounded": "LV_STYLE_LINE_ROUNDED",
+      "line-width": "LV_STYLE_LINE_WIDTH",
+      "max-height": "LV_STYLE_MAX_HEIGHT",
+      "max-width": "LV_STYLE_MAX_WIDTH",
+      "min-height": "LV_STYLE_MIN_HEIGHT",
+      "min-width": "LV_STYLE_MIN_WIDTH",
+      "opacity": "LV_STYLE_OPA",
+      "outline-color": "LV_STYLE_OUTLINE_COLOR",
+      "outline-opacity": "LV_STYLE_OUTLINE_OPA",
+      "outline-padding": "LV_STYLE_OUTLINE_PAD",
+      "outline-width": "LV_STYLE_OUTLINE_WIDTH",
+      "padding-bottom": "LV_STYLE_PAD_BOTTOM",
+      "padding-column": "LV_STYLE_PAD_COLUMN",
+      "padding-left": "LV_STYLE_PAD_LEFT",
+      "padding-right": "LV_STYLE_PAD_RIGHT",
+      "padding-row": "LV_STYLE_PAD_ROW",
+      "padding-top": "LV_STYLE_PAD_TOP",
+      "shadow-color": "LV_STYLE_SHADOW_COLOR",
+      "shadow-ofs-x": "LV_STYLE_SHADOW_OFS_X",
+      "shadow-ofs-y": "LV_STYLE_SHADOW_OFS_Y",
+      "shadow-opacity": "LV_STYLE_SHADOW_OPA",
+      "shadow-spread": "LV_STYLE_SHADOW_SPREAD",
+      "shadow-width": "LV_STYLE_SHADOW_WIDTH",
+      "text-align": "LV_STYLE_TEXT_ALIGN",
+      "text-color": "LV_STYLE_TEXT_COLOR",
+      "text-decor": "LV_STYLE_TEXT_DECOR",
+      "text-opacity": "LV_STYLE_TEXT_OPA",
+      "top": "LV_STYLE_Y",
+      "transform-height": "LV_STYLE_TRANSFORM_HEIGHT",
+      "transform-pivot-x": "LV_STYLE_TRANSFORM_PIVOT_X",
+      "transform-pivot-y": "LV_STYLE_TRANSFORM_PIVOT_Y",
+      "transform-rotate": "LV_STYLE_TRANSFORM_ANGLE",
+      "transform-scale": "LV_STYLE_TRANSFORM_ZOOM",
+      "transform-width": "LV_STYLE_TRANSFORM_WIDTH",
+      "transition": "LV_STYLE_TRANSITION",
+      "translate-x": "LV_STYLE_TRANSLATE_X",
+      "translate-y": "LV_STYLE_TRANSLATE_Y",
+      "width": "LV_STYLE_WIDTH"
+    }
+  },
   "summary": {
     "REAL": 49,
     "VIRTUAL": 31,
     "ERROR": 1,
     "UNUSED": 1,
+    "style_key_count": 81,
+    "cpp_key_count": 88,
+    "trans_key_count": 84,
     "transition_matched": 84,
     "transition_total": 84,
     "transition_mismatched": 0
   },
   "rows": [
     {
-      "key": "scroll-dir",
-      "cppKeys": [],
+      "style_key": "scroll-dir",
+      "cpp_keys": [],
       "lv": [],
-      "transition": [],
+      "trans_keys": [],
       "status": "ERROR",
       "primary": true
     },
     {
-      "key": "arc-color",
-      "cppKeys": [
+      "style_key": "arc-color",
+      "cpp_keys": [
         "arc-color"
       ],
       "lv": [
         "LV_STYLE_ARC_COLOR"
       ],
-      "transition": [
+      "trans_keys": [
         "arc-color"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "arc-opacity",
-      "cppKeys": [
+      "style_key": "arc-opacity",
+      "cpp_keys": [
         "arc-opacity"
       ],
       "lv": [
         "LV_STYLE_ARC_OPA"
       ],
-      "transition": [
+      "trans_keys": [
         "arc-opacity"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "arc-rounded",
-      "cppKeys": [
+      "style_key": "arc-rounded",
+      "cpp_keys": [
         "arc-rounded"
       ],
       "lv": [
         "LV_STYLE_ARC_ROUNDED"
       ],
-      "transition": [
+      "trans_keys": [
         "arc-rounded"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "arc-width",
-      "cppKeys": [
+      "style_key": "arc-width",
+      "cpp_keys": [
         "arc-width"
       ],
       "lv": [
         "LV_STYLE_ARC_WIDTH"
       ],
-      "transition": [
+      "trans_keys": [
         "arc-width"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "background-color",
-      "cppKeys": [
+      "style_key": "background-color",
+      "cpp_keys": [
         "background-color"
       ],
       "lv": [
         "LV_STYLE_BG_COLOR"
       ],
-      "transition": [
+      "trans_keys": [
         "background-color"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "background-grad-color",
-      "cppKeys": [
+      "style_key": "background-grad-color",
+      "cpp_keys": [
         "background-grad-color"
       ],
       "lv": [
         "LV_STYLE_BG_GRAD_COLOR"
       ],
-      "transition": [
+      "trans_keys": [
         "background-grad-color"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "background-grad-color-dir",
-      "cppKeys": [
+      "style_key": "background-grad-color-dir",
+      "cpp_keys": [
         "background-grad-color-dir"
       ],
       "lv": [
         "LV_STYLE_BG_GRAD_DIR"
       ],
-      "transition": [
+      "trans_keys": [
         "background-grad-dir"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "background-opacity",
-      "cppKeys": [
+      "style_key": "background-opacity",
+      "cpp_keys": [
         "background-opacity"
       ],
       "lv": [
         "LV_STYLE_BG_OPA"
       ],
-      "transition": [
+      "trans_keys": [
         "background-opacity"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "border-color",
-      "cppKeys": [
+      "style_key": "border-color",
+      "cpp_keys": [
         "border-color"
       ],
       "lv": [
         "LV_STYLE_BORDER_COLOR"
       ],
-      "transition": [
+      "trans_keys": [
         "border-color"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "border-opacity",
-      "cppKeys": [
+      "style_key": "border-opacity",
+      "cpp_keys": [
         "border-opacity"
       ],
       "lv": [
         "LV_STYLE_BORDER_OPA"
       ],
-      "transition": [
+      "trans_keys": [
         "border-opacity"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "border-radius",
-      "cppKeys": [
+      "style_key": "border-radius",
+      "cpp_keys": [
         "border-radius"
       ],
       "lv": [
         "LV_STYLE_RADIUS"
       ],
-      "transition": [
+      "trans_keys": [
         "border-radius"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "border-side",
-      "cppKeys": [
+      "style_key": "border-side",
+      "cpp_keys": [
         "border-side"
       ],
       "lv": [
         "LV_STYLE_BORDER_SIDE"
       ],
-      "transition": [
+      "trans_keys": [
         "border-side"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "border-width",
-      "cppKeys": [
+      "style_key": "border-width",
+      "cpp_keys": [
         "border-width"
       ],
       "lv": [
         "LV_STYLE_BORDER_WIDTH"
       ],
-      "transition": [
+      "trans_keys": [
         "border-width"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "column-spacing",
-      "cppKeys": [
+      "style_key": "column-spacing",
+      "cpp_keys": [
         "column-spacing"
       ],
       "lv": [
         "LV_STYLE_PAD_COLUMN"
       ],
-      "transition": [
+      "trans_keys": [
         "padding-column"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "font-size",
-      "cppKeys": [
+      "style_key": "font-size",
+      "cpp_keys": [
         "font-size",
         "font-size-1"
       ],
@@ -224,15 +488,15 @@
         "LV_STYLE_TEXT_FONT",
         "LV_STYLE_TEXT_FONT"
       ],
-      "transition": [
+      "trans_keys": [
         "font-size"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "height",
-      "cppKeys": [
+      "style_key": "height",
+      "cpp_keys": [
         "height",
         "height_pct"
       ],
@@ -240,15 +504,15 @@
         "LV_STYLE_HEIGHT",
         "LV_STYLE_HEIGHT"
       ],
-      "transition": [
+      "trans_keys": [
         "height"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "left",
-      "cppKeys": [
+      "style_key": "left",
+      "cpp_keys": [
         "left",
         "left_pct"
       ],
@@ -256,85 +520,85 @@
         "LV_STYLE_X",
         "LV_STYLE_X"
       ],
-      "transition": [
+      "trans_keys": [
         "left"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "letter-spacing",
-      "cppKeys": [
+      "style_key": "letter-spacing",
+      "cpp_keys": [
         "letter-spacing"
       ],
       "lv": [
         "LV_STYLE_TEXT_LETTER_SPACE"
       ],
-      "transition": [
+      "trans_keys": [
         "letter-spacing"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "line-color",
-      "cppKeys": [
+      "style_key": "line-color",
+      "cpp_keys": [
         "line-color"
       ],
       "lv": [
         "LV_STYLE_LINE_COLOR"
       ],
-      "transition": [
+      "trans_keys": [
         "line-color"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "line-rounded",
-      "cppKeys": [
+      "style_key": "line-rounded",
+      "cpp_keys": [
         "line-rounded"
       ],
       "lv": [
         "LV_STYLE_LINE_ROUNDED"
       ],
-      "transition": [
+      "trans_keys": [
         "line-rounded"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "line-spacing",
-      "cppKeys": [
+      "style_key": "line-spacing",
+      "cpp_keys": [
         "line-spacing"
       ],
       "lv": [
         "LV_STYLE_TEXT_LINE_SPACE"
       ],
-      "transition": [
+      "trans_keys": [
         "line-height"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "line-width",
-      "cppKeys": [
+      "style_key": "line-width",
+      "cpp_keys": [
         "line-width"
       ],
       "lv": [
         "LV_STYLE_LINE_WIDTH"
       ],
-      "transition": [
+      "trans_keys": [
         "line-width"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "max-height",
-      "cppKeys": [
+      "style_key": "max-height",
+      "cpp_keys": [
         "max-height",
         "max-height_pct"
       ],
@@ -342,15 +606,15 @@
         "LV_STYLE_MAX_HEIGHT",
         "LV_STYLE_MAX_HEIGHT"
       ],
-      "transition": [
+      "trans_keys": [
         "max-height"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "max-width",
-      "cppKeys": [
+      "style_key": "max-width",
+      "cpp_keys": [
         "max-width",
         "max-width_pct"
       ],
@@ -358,15 +622,15 @@
         "LV_STYLE_MAX_WIDTH",
         "LV_STYLE_MAX_WIDTH"
       ],
-      "transition": [
+      "trans_keys": [
         "max-width"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "min-height",
-      "cppKeys": [
+      "style_key": "min-height",
+      "cpp_keys": [
         "min-height",
         "min-height_pct"
       ],
@@ -374,15 +638,15 @@
         "LV_STYLE_MIN_HEIGHT",
         "LV_STYLE_MIN_HEIGHT"
       ],
-      "transition": [
+      "trans_keys": [
         "min-height"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "min-width",
-      "cppKeys": [
+      "style_key": "min-width",
+      "cpp_keys": [
         "min-width",
         "min-width_pct"
       ],
@@ -390,309 +654,309 @@
         "LV_STYLE_MIN_WIDTH",
         "LV_STYLE_MIN_WIDTH"
       ],
-      "transition": [
+      "trans_keys": [
         "min-width"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "outline-color",
-      "cppKeys": [
+      "style_key": "outline-color",
+      "cpp_keys": [
         "outline-color"
       ],
       "lv": [
         "LV_STYLE_OUTLINE_COLOR"
       ],
-      "transition": [
+      "trans_keys": [
         "outline-color"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "outline-opacity",
-      "cppKeys": [
+      "style_key": "outline-opacity",
+      "cpp_keys": [
         "outline-opacity"
       ],
       "lv": [
         "LV_STYLE_OUTLINE_OPA"
       ],
-      "transition": [
+      "trans_keys": [
         "outline-opacity"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "outline-padding",
-      "cppKeys": [
+      "style_key": "outline-padding",
+      "cpp_keys": [
         "outline-padding"
       ],
       "lv": [
         "LV_STYLE_OUTLINE_PAD"
       ],
-      "transition": [
+      "trans_keys": [
         "outline-padding"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "outline-width",
-      "cppKeys": [
+      "style_key": "outline-width",
+      "cpp_keys": [
         "outline-width"
       ],
       "lv": [
         "LV_STYLE_OUTLINE_WIDTH"
       ],
-      "transition": [
+      "trans_keys": [
         "outline-width"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "padding-bottom",
-      "cppKeys": [
+      "style_key": "padding-bottom",
+      "cpp_keys": [
         "padding-bottom"
       ],
       "lv": [
         "LV_STYLE_PAD_BOTTOM"
       ],
-      "transition": [
+      "trans_keys": [
         "padding-bottom"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "padding-left",
-      "cppKeys": [
+      "style_key": "padding-left",
+      "cpp_keys": [
         "padding-left"
       ],
       "lv": [
         "LV_STYLE_PAD_LEFT"
       ],
-      "transition": [
+      "trans_keys": [
         "padding-left"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "padding-right",
-      "cppKeys": [
+      "style_key": "padding-right",
+      "cpp_keys": [
         "padding-right"
       ],
       "lv": [
         "LV_STYLE_PAD_RIGHT"
       ],
-      "transition": [
+      "trans_keys": [
         "padding-right"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "padding-top",
-      "cppKeys": [
+      "style_key": "padding-top",
+      "cpp_keys": [
         "padding-top"
       ],
       "lv": [
         "LV_STYLE_PAD_TOP"
       ],
-      "transition": [
+      "trans_keys": [
         "padding-top"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "recolor",
-      "cppKeys": [
+      "style_key": "recolor",
+      "cpp_keys": [
         "recolor"
       ],
       "lv": [
         "LV_STYLE_IMG_RECOLOR"
       ],
-      "transition": [
+      "trans_keys": [
         "img-recolor"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "recolor-opacity",
-      "cppKeys": [
+      "style_key": "recolor-opacity",
+      "cpp_keys": [
         "recolor-opacity"
       ],
       "lv": [
         "LV_STYLE_IMG_RECOLOR_OPA"
       ],
-      "transition": [
+      "trans_keys": [
         "img-recolor-opacity"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "row-spacing",
-      "cppKeys": [
+      "style_key": "row-spacing",
+      "cpp_keys": [
         "row-spacing"
       ],
       "lv": [
         "LV_STYLE_PAD_ROW"
       ],
-      "transition": [
+      "trans_keys": [
         "padding-row"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "shadow-color",
-      "cppKeys": [
+      "style_key": "shadow-color",
+      "cpp_keys": [
         "shadow-color"
       ],
       "lv": [
         "LV_STYLE_SHADOW_COLOR"
       ],
-      "transition": [
+      "trans_keys": [
         "shadow-color"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "shadow-offset-x",
-      "cppKeys": [
+      "style_key": "shadow-offset-x",
+      "cpp_keys": [
         "shadow-offset-x"
       ],
       "lv": [
         "LV_STYLE_SHADOW_OFS_X"
       ],
-      "transition": [
+      "trans_keys": [
         "shadow-ofs-x"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "shadow-offset-y",
-      "cppKeys": [
+      "style_key": "shadow-offset-y",
+      "cpp_keys": [
         "shadow-offset-y"
       ],
       "lv": [
         "LV_STYLE_SHADOW_OFS_Y"
       ],
-      "transition": [
+      "trans_keys": [
         "shadow-ofs-y"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "shadow-opacity",
-      "cppKeys": [
+      "style_key": "shadow-opacity",
+      "cpp_keys": [
         "shadow-opacity"
       ],
       "lv": [
         "LV_STYLE_SHADOW_OPA"
       ],
-      "transition": [
+      "trans_keys": [
         "shadow-opacity"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "shadow-spread",
-      "cppKeys": [
+      "style_key": "shadow-spread",
+      "cpp_keys": [
         "shadow-spread"
       ],
       "lv": [
         "LV_STYLE_SHADOW_SPREAD"
       ],
-      "transition": [
+      "trans_keys": [
         "shadow-spread"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "shadow-width",
-      "cppKeys": [
+      "style_key": "shadow-width",
+      "cpp_keys": [
         "shadow-width"
       ],
       "lv": [
         "LV_STYLE_SHADOW_WIDTH"
       ],
-      "transition": [
+      "trans_keys": [
         "shadow-width"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "style-transition-time",
-      "cppKeys": [
+      "style_key": "style-transition-time",
+      "cpp_keys": [
         "style-transition-time"
       ],
       "lv": [
         "LV_STYLE_ANIM_TIME"
       ],
-      "transition": [
+      "trans_keys": [
         "animate-time"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "text-align",
-      "cppKeys": [
+      "style_key": "text-align",
+      "cpp_keys": [
         "text-align"
       ],
       "lv": [
         "LV_STYLE_TEXT_ALIGN"
       ],
-      "transition": [
+      "trans_keys": [
         "text-align"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "text-color",
-      "cppKeys": [
+      "style_key": "text-color",
+      "cpp_keys": [
         "text-color"
       ],
       "lv": [
         "LV_STYLE_TEXT_COLOR"
       ],
-      "transition": [
+      "trans_keys": [
         "text-color"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "text-decoration",
-      "cppKeys": [
+      "style_key": "text-decoration",
+      "cpp_keys": [
         "text-decoration"
       ],
       "lv": [
         "LV_STYLE_TEXT_DECOR"
       ],
-      "transition": [
+      "trans_keys": [
         "text-decor"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "top",
-      "cppKeys": [
+      "style_key": "top",
+      "cpp_keys": [
         "top",
         "top_pct"
       ],
@@ -700,15 +964,15 @@
         "LV_STYLE_Y",
         "LV_STYLE_Y"
       ],
-      "transition": [
+      "trans_keys": [
         "top"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "width",
-      "cppKeys": [
+      "style_key": "width",
+      "cpp_keys": [
         "width",
         "width_pct"
       ],
@@ -716,179 +980,179 @@
         "LV_STYLE_WIDTH",
         "LV_STYLE_WIDTH"
       ],
-      "transition": [
+      "trans_keys": [
         "width"
       ],
       "status": "REAL",
       "primary": true
     },
     {
-      "key": "align-content",
-      "cppKeys": [
+      "style_key": "align-content",
+      "cpp_keys": [
         "align-content"
       ],
       "lv": [],
-      "transition": [],
+      "trans_keys": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
-      "key": "align-items",
-      "cppKeys": [
+      "style_key": "align-items",
+      "cpp_keys": [
         "align-items",
         "grid-align"
       ],
       "lv": [],
-      "transition": [],
+      "trans_keys": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
-      "key": "align-self",
-      "cppKeys": [
+      "style_key": "align-self",
+      "cpp_keys": [
         "grid-child"
       ],
       "lv": [],
-      "transition": [],
+      "trans_keys": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
-      "key": "display",
-      "cppKeys": [
+      "style_key": "display",
+      "cpp_keys": [
         "display"
       ],
       "lv": [],
-      "transition": [
+      "trans_keys": [
         "display"
       ],
       "status": "VIRTUAL",
       "primary": true
     },
     {
-      "key": "flex-direction",
-      "cppKeys": [
+      "style_key": "flex-direction",
+      "cpp_keys": [
         "flex-flow"
       ],
       "lv": [],
-      "transition": [],
+      "trans_keys": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
-      "key": "flex-grow",
-      "cppKeys": [
+      "style_key": "flex-grow",
+      "cpp_keys": [
         "flex-grow"
       ],
       "lv": [],
-      "transition": [],
+      "trans_keys": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
-      "key": "flex-wrap",
-      "cppKeys": [
+      "style_key": "flex-wrap",
+      "cpp_keys": [
         "flex-flow"
       ],
       "lv": [],
-      "transition": [],
+      "trans_keys": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
-      "key": "grid-child",
-      "cppKeys": [
+      "style_key": "grid-child",
+      "cpp_keys": [
         "grid-child"
       ],
       "lv": [],
-      "transition": [],
+      "trans_keys": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
-      "key": "grid-column-pos",
-      "cppKeys": [
+      "style_key": "grid-column-pos",
+      "cpp_keys": [
         "grid-child"
       ],
       "lv": [],
-      "transition": [],
+      "trans_keys": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
-      "key": "grid-column-span",
-      "cppKeys": [
+      "style_key": "grid-column-span",
+      "cpp_keys": [
         "grid-child"
       ],
       "lv": [],
-      "transition": [],
+      "trans_keys": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
-      "key": "grid-row-pos",
-      "cppKeys": [
+      "style_key": "grid-row-pos",
+      "cpp_keys": [
         "grid-child"
       ],
       "lv": [],
-      "transition": [],
+      "trans_keys": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
-      "key": "grid-row-span",
-      "cppKeys": [
+      "style_key": "grid-row-span",
+      "cpp_keys": [
         "grid-child"
       ],
       "lv": [],
-      "transition": [],
+      "trans_keys": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
-      "key": "grid-template-columns",
-      "cppKeys": [
+      "style_key": "grid-template-columns",
+      "cpp_keys": [
         "grid-template"
       ],
       "lv": [],
-      "transition": [],
+      "trans_keys": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
-      "key": "grid-template-rows",
-      "cppKeys": [
+      "style_key": "grid-template-rows",
+      "cpp_keys": [
         "grid-template"
       ],
       "lv": [],
-      "transition": [],
+      "trans_keys": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
-      "key": "justify-content",
-      "cppKeys": [
+      "style_key": "justify-content",
+      "cpp_keys": [
         "grid-align",
         "justify-content"
       ],
       "lv": [],
-      "transition": [],
+      "trans_keys": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
-      "key": "justify-self",
-      "cppKeys": [
+      "style_key": "justify-self",
+      "cpp_keys": [
         "grid-child"
       ],
       "lv": [],
-      "transition": [],
+      "trans_keys": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
-      "key": "opacity",
-      "cppKeys": [
+      "style_key": "opacity",
+      "cpp_keys": [
         "img-opacity",
         "opacity"
       ],
@@ -896,7 +1160,7 @@
         "LV_STYLE_IMG_OPA",
         "LV_STYLE_OPA"
       ],
-      "transition": [
+      "trans_keys": [
         "img-opacity",
         "opacity"
       ],
@@ -904,28 +1168,28 @@
       "primary": true
     },
     {
-      "key": "overflow",
-      "cppKeys": [
+      "style_key": "overflow",
+      "cpp_keys": [
         "overflow"
       ],
       "lv": [],
-      "transition": [],
+      "trans_keys": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
-      "key": "overflow-scrolling",
-      "cppKeys": [
+      "style_key": "overflow-scrolling",
+      "cpp_keys": [
         "overflow-scrolling"
       ],
       "lv": [],
-      "transition": [],
+      "trans_keys": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
-      "key": "padding",
-      "cppKeys": [
+      "style_key": "padding",
+      "cpp_keys": [
         "padding-bottom",
         "padding-left",
         "padding-right",
@@ -937,7 +1201,7 @@
         "LV_STYLE_PAD_RIGHT",
         "LV_STYLE_PAD_TOP"
       ],
-      "transition": [
+      "trans_keys": [
         "padding-bottom",
         "padding-left",
         "padding-right",
@@ -947,58 +1211,58 @@
       "primary": true
     },
     {
-      "key": "position",
-      "cppKeys": [
+      "style_key": "position",
+      "cpp_keys": [
         "position"
       ],
       "lv": [],
-      "transition": [],
+      "trans_keys": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
-      "key": "scroll-enable-snap",
-      "cppKeys": [
+      "style_key": "scroll-enable-snap",
+      "cpp_keys": [
         "scroll-enable-snap"
       ],
       "lv": [],
-      "transition": [],
+      "trans_keys": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
-      "key": "scroll-snap-x",
-      "cppKeys": [
+      "style_key": "scroll-snap-x",
+      "cpp_keys": [
         "scroll-snap-x"
       ],
       "lv": [],
-      "transition": [],
+      "trans_keys": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
-      "key": "scroll-snap-y",
-      "cppKeys": [
+      "style_key": "scroll-snap-y",
+      "cpp_keys": [
         "scroll-snap-y"
       ],
       "lv": [],
-      "transition": [],
+      "trans_keys": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
-      "key": "text-overflow",
-      "cppKeys": [
+      "style_key": "text-overflow",
+      "cpp_keys": [
         "text-overflow"
       ],
       "lv": [],
-      "transition": [],
+      "trans_keys": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
-      "key": "transform",
-      "cppKeys": [
+      "style_key": "transform",
+      "cpp_keys": [
         "chart-scaleX",
         "chart-scaleY",
         "img-rotate",
@@ -1018,7 +1282,7 @@
         "LV_STYLE_TRANSLATE_X",
         "LV_STYLE_TRANSLATE_Y"
       ],
-      "transition": [
+      "trans_keys": [
         "transform-rotate",
         "transform-scale",
         "transform-height",
@@ -1030,54 +1294,54 @@
       "primary": true
     },
     {
-      "key": "transform-origin",
-      "cppKeys": [
+      "style_key": "transform-origin",
+      "cpp_keys": [
         "img-origin"
       ],
       "lv": [],
-      "transition": [],
+      "trans_keys": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
-      "key": "transition-delay",
-      "cppKeys": [],
+      "style_key": "transition-delay",
+      "cpp_keys": [],
       "lv": [],
-      "transition": [],
+      "trans_keys": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
-      "key": "transition-duration",
-      "cppKeys": [],
+      "style_key": "transition-duration",
+      "cpp_keys": [],
       "lv": [],
-      "transition": [],
+      "trans_keys": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
-      "key": "transition-property",
-      "cppKeys": [],
+      "style_key": "transition-property",
+      "cpp_keys": [],
       "lv": [],
-      "transition": [],
+      "trans_keys": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
-      "key": "transition-timing-function",
-      "cppKeys": [],
+      "style_key": "transition-timing-function",
+      "cpp_keys": [],
       "lv": [],
-      "transition": [],
+      "trans_keys": [],
       "status": "VIRTUAL",
       "primary": true
     },
     {
-      "key": "-",
-      "cppKeys": [
+      "style_key": "-",
+      "cpp_keys": [
         "flex-align"
       ],
       "lv": [],
-      "transition": [],
+      "trans_keys": [],
       "status": "UNUSED",
       "primary": false
     }
