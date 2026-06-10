@@ -1,44 +1,14 @@
 ---
-description: NEVER git-restore or recreate user-deleted files (including doc/wiki plans); fix dependents only after asking
+description: NEVER git-restore or recreate user-deleted files; fix dependents only after asking
 alwaysApply: true
 ---
 
-# Do not auto-recover deletions or intentional edits
+# Do not auto-recover deletions
 
-**Hard stop:** If a path is **missing**, **deleted** (`git status`: `D` / `deleted:`), or absent from disk but still in `HEAD`, treat that as **intentional until the user says otherwise**. Do **not** undo it to fix broken links, imports, CI, or "consistency".
+**Hard stop:** Missing or `git status` **deleted** paths are **intentional** until the user says otherwise. Do not undo deletions to fix links, imports, CI, or consistency.
 
-## Forbidden without explicit user approval
+**Forbidden without explicit approval:** `git restore`, `git checkout --` / `HEAD --`, re-creating from history or memory, re-adding removed imports / Home rows / config / schema fields.
 
-- `git restore`, `git checkout -- <path>`, `git checkout HEAD -- <path>`, or any command that brings back a deleted file
-- Re-creating a deleted file from git history, a backup, or memory
-- Re-adding removed imports, Home.md table rows, config entries, or schema fields "to fix" dependents
-- **Assuming accidental deletion** because:
-  - `Home.md` or another page still links to the removed path
-  - `git status` shows `deleted:` alongside edits to index/link files
-  - A commit would leave "ghost references" or fail link checks
+**Workflow:** (1) Stop. (2) Report broken dependents only. (3) Ask: remove dependents / leave broken / restore? (4) Act on the answer. Prior choice to "update Home about links" means **remove dependents**, not restore.
 
-## Required workflow (always)
-
-1. **Stop** - do not restore the deleted path.
-2. **Report** - list broken dependents (links, imports, scripts) only.
-3. **Ask** - "Remove dependents / leave broken / restore file?"
-4. **Act** only on the chosen option.
-
-If the user already chose (e.g. "update Home about links" while files are deleted), interpret that as **remove dependents**, not restore.
-
-## Wiki / doc/wiki trigger (common miss)
-
-When editing `doc/wiki/**` and a sibling plan page is **gone from disk** or `git status` shows it **deleted**:
-
-| Do | Do not |
-|----|--------|
-| Remove plan row from `Home.md` | `git checkout HEAD -- Some-Plan.md` |
-| Remove cross-links on other wiki pages | Re-add the plan to "fix" the Plans table |
-| `git rm` + commit the deletion if user asked to commit | Restore file because the table looks incomplete |
-
-**Example (this repo):** User deleted `Style-Schema-Collector-Plan.md` and `Transition-Property-Mapping-Plan.md`. Correct: strip links from `Home.md` and sibling pages. Wrong: `git checkout HEAD -- ¡­Plan.md`.
-
-## Other examples
-
-- User deleted `scripts/style_schema_doc.py` - ask; wire out imports, do not restore.
-- User removed a manifest entry - ask; do not re-inject from git history.
+**Examples:** deleted wiki plan -> strip Home and cross-links, not `git checkout HEAD -- Plan.md`. Deleted script -> wire out imports after asking, do not restore.

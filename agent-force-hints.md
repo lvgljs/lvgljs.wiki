@@ -1,7 +1,12 @@
 # Agent force hints
 
-Canonical Cursor rules live in [`rules/`](rules/). They are symlinked from `.cursor/rules/` (local only; both paths are gitignored in the main repo).
+Cursor rules: [`rules/`](rules/) (symlinked from `.cursor/rules/`; gitignored in main repo).
 
-- [no-auto-recover-deletions.mdc](rules/no-auto-recover-deletions.mdc) - do not restore or revert user deletions without explicit approval
-- [build-and-test.mdc](rules/build-and-test.mdc) - codegen, verify, bundle, native build, and test smoke (from [Style-System-Refactor](Style-System-Refactor.md))
-- [Transition-Property-Origin-None.md](Transition-Property-Origin-None.md) - transition tokens with `x-style-property.origin: none` and `possible_alias` suggestions
+| Rule | Scope |
+|------|-------|
+| [doc-wiki](rules/doc-wiki) | Plan location, format, links, normalize |
+| [no-auto-recover-deletions](rules/no-auto-recover-deletions) | Never restore deleted files without asking |
+| [build-and-test](rules/build-and-test) | Codegen, verify, bundle, native build |
+| [commit-with-detailed-message](rules/commit-with-detailed-message) | Commits when user asks |
+
+Human-readable plan detail stays in [Home.md](Home.md#plan-conventions) - rules point there, not duplicate it.

@@ -1,51 +1,30 @@
 ---
-description: How to regenerate codegen, verify, build, and run tests in lvgljs
+description: Codegen, verify, build, and test - always from repo root
 alwaysApply: true
 ---
 
 # Build, verify, and test
 
-## Codegen and CI gate
+**Working directory:** Run all `yarn run *`, `python scripts/*.py`, and `python -m unittest` from **repo root**. Use `--root doc/wiki` or `-s doc/wiki`; do not `cd doc/wiki` first.
 
-After editing source, manifest, pipes, `lv_conf`, or generated outputs:
+## After source / manifest / pipe / lv_conf / codegen edits
 
 ```powershell
 yarn run gen:all
 yarn run gen:all:check
 ```
 
-| Command | Purpose |
-|---------|---------|
-| `yarn run gen:all` | Regenerate all codegen outputs (writes files) |
-| `yarn run gen:all:check` | CI gate: validators + `tsc --noEmit` + `normalize_markdown` (no writes) |
-| `yarn run typecheck` | TypeScript only (`tsc --noEmit`; also part of `gen:all:check`) |
+`gen:all:check` = validators + `tsc --noEmit` + `normalize_markdown`. Main CI gate. TS-only edits do not need a native rebuild.
 
-`gen:all:check` runs (via `scripts/codegen.py --check`): `lv_conf_gen`, `style_prop_validate`, `style_keys_validate`, `enum_alias_gen`, `style_migration_check`, `normalize_markdown`. Green `gen:all:check` is the main gate.
-
-## Working directory
-
-**Run all `yarn run *`, `python scripts/*.py`, and `python -m unittest` commands from the repo root** (the shell `working_directory` default). These scripts use root-relative paths, so a mismatched cwd breaks them. The classic failure: setting cwd to `doc/wiki` while invoking `python scripts/normalize_markdown.py` -> it looks for `doc/wiki/scripts/...` and fails with `No such file or directory`.
-
-| Need | Command (from repo root) |
-|---|---|
-| Normalize wiki docs | `python scripts/normalize_markdown.py --root doc/wiki` |
-| Wiki Python tests | `yarn run test:wiki` (= `python -m unittest discover -s doc/wiki -p "test_*.py"`) |
-
-Do **not** `cd doc/wiki` to run these; use `-s doc/wiki` / `--root doc/wiki` from the root instead.
-
-## Build demos/tests before runtime tests
-
-Demo and test harness expect **bundled** JS (not raw JSX):
+## Bundled demos/tests
 
 ```powershell
 yarn run build
 ```
 
-Bundled output: `demo/**/index.js`, `test/**/index.js` (gitignored). If tests report missing bundled demos, run `yarn run build` first.
+Output: `demo/**/index.js`, `test/**/index.js`. Run before runtime tests if bundles are missing.
 
-## Native build (C++ / LVGL changes)
-
-Only needed when native code or `lv_conf` changes. TS-only pipe/gen edits do **not** require rebuild.
+## Native build (C++ / lv_conf only)
 
 ```powershell
 & "${env:ProgramFiles}\Microsoft Visual Studio\2022\Community\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -SkipAutomaticLocation
@@ -54,19 +33,6 @@ ninja
 .\build\x64-pc-windows-msvc\lvgljs.exe run .\demo\widgets\index.js
 ```
 
-## Smoke areas (manual / demo)
+## Manual smoke (when relevant)
 
-| Area | What to exercise |
-|------|------------------|
-| Coords | `width: auto`, `50%`, `left: 10` |
-| Flex | `display: flex`, justify/align |
-| Grid | template + cell |
-| Transition | `transition-property`, duration, delay, timing-function |
-| Scroll | overflow, snap, `scroll-dir` |
-| Image | opacity, `transform: scale()` |
-
-Transition smoke: `test/style/transition`, `test/style/transition/2-4`, `test/button/1`, `test/button/2`.
-
-## Docs punctuation
-
-After editing `doc/**/*.md`, run `yarn run gen:all` if `normalize_markdown` fails in check (ASCII `-` only, no em/en dashes).
+Coords, flex, grid, transition (`test/style/transition`, `test/button/1`), scroll, image opacity/transform.

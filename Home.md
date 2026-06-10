@@ -1,6 +1,6 @@
 # lvgljs wiki
 
-Development plans, migration guides, and repeat tasks for the lvgljs project.
+Development plans and migration guides for the lvgljs project.
 
 ## Plans
 
@@ -16,12 +16,6 @@ Related style plans: [Style Relationship Check Plan](Style-Relationship-Check-Pl
 ## TODO
 
 Work **outside** active plans until explicitly pulled in: [TODO](TODO) (transition timing numeric wire, unknown style keys, per-component applicability, and other deferrals from [Style System Refactor](Style-System-Refactor)).
-
-## Repeat tasks
-
-| Task | Trigger | Description |
-|------|---------|-------------|
-| [Commit with detailed message](Commit-With-Detailed-Message) | User asks to commit (especially with a full message body) | Inspect diff, stage selectively, write layered commit message, verify |
 
 ## Local editing
 
@@ -53,7 +47,7 @@ Use these rules for every page under `doc/wiki/`:
 | Same page (phase / section) | `[Title](#title-slug)` | `[Transition vs LVGL enum](#transition-vs-lvgl-enum)` |
 | Sibling wiki page | `[Page Title](Page-File-Name)` | `[Style System Refactor](Style-System-Refactor)` |
 | Sibling page + section | `[Label](Page-Name#section-slug)` | `[Native pipe migration](Style-System-Refactor#native-pipe-migration)` |
-| Cursor / wiki rule | `[rule-name](rules/rule-file)` | `[wiki-plans-location](rules/wiki-plans-location)` |
+| Cursor / wiki rule | `[rule-name](rules/rule-file)` | `[doc-wiki](rules/doc-wiki)` |
 
 **Do**
 
@@ -101,7 +95,7 @@ Renumber `#` rows when order changes; IDs stay fixed for checklists. Renaming a 
 
 ## Plan conventions
 
-- **Location.** All plans live under **`doc/wiki/`** only (see [wiki-plans-location](rules/wiki-plans-location)). Do not add plan pages under `doc/dev/` or elsewhere; register each plan in the **Plans** table with a sibling-page link (see [Wiki links](#wiki-links)).
+- **Location.** All plans live under **`doc/wiki/`** only (see [doc-wiki](rules/doc-wiki)). Do not add plan pages under `doc/dev/` or elsewhere; register each plan in the **Plans** table with a sibling-page link (see [Wiki links](#wiki-links)).
 - **Retiring a plan.** To remove a plan page, delete the `.md` file and strip its **Plans** row plus every cross-link. **Never** `git checkout HEAD --` or recreate the file because links broke - see [no-auto-recover-deletions](rules/no-auto-recover-deletions).
 - **No Changes section.** Do not add a "Changes", changelog, or edit-history section to plan pages. Completed work is recorded in git history and phase status (`Done`, checkboxes). Keep plans forward-looking only.
 - **No ghost references.** When you remove a phase, task, script, or section from a plan, delete every remaining mention in that plan (phase table rows, execution-order bullets, cross-links, `Partial` / `done` callouts, strikethrough notes). Do not leave pointers to removed work; git history is enough.

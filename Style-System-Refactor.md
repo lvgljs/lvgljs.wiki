@@ -618,10 +618,10 @@ only)
   **`{ properties, hints }`** (typo + unknown + drop summary); caller prints
   hints.
 - Duplicate tokens may repeat in **`props[]`**; LVGL dedupes when applying
-  state transitions.
+  state transition.
 - Not every registry token animates equally on every widget (handler virtual ids
   such as **`scroll`**, **`display`** do not interpolate via LVGL style
-  transitions).
+  transition).
 
 **Value - other keys**
 

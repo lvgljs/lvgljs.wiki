@@ -1,0 +1,19 @@
+---
+description: doc/wiki plans - where they live, how to format and link them, normalize after edits
+globs: doc/**/*.md
+alwaysApply: true
+---
+
+# doc/wiki plans
+
+**Where:** `doc/wiki/<Title-Case-With-Hyphens>.md` for plans and migration guides. Agent runbooks: `doc/wiki/rules/*.mdc` (symlinked from `.cursor/rules/`). Not under `doc/dev/`, `doc/plans/`, or duplicated elsewhere.
+
+**New plan:** Add a **Plans** (or **TODO**) row in [Home.md](../Home.md). Body format and phase rules: [Plan conventions](../Home.md#plan-conventions) (Phases table, no "Step N", no phase numbers in prose, no changelog section).
+
+**Links:** Sibling pages omit `.md` - `[Style System Refactor](Style-System-Refactor)`. In-page: `[Title](#title-slug)`.
+
+**After any `doc/wiki/**/*.md` edit:** `python scripts/normalize_markdown.py --root doc/wiki` from repo root.
+
+**Retire a plan:** Never restore a deleted page - [no-auto-recover-deletions](no-auto-recover-deletions). Remove its Home row and every cross-link.
+
+**Publish:** `doc/wiki/` is the lvgljs.wiki git clone; commit and push from `doc/wiki/`.

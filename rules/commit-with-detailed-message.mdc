@@ -1,0 +1,20 @@
+---
+description: Commit only when asked - inspect, stage selectively, layered message, normalize, verify
+alwaysApply: true
+---
+
+# Commit with detailed message
+
+**Only when the user asks.** No proactive commits. No push unless asked. No `git config`. No `--no-verify` / `--no-gpg-sign` unless asked. No force-push to main/master. Hook failed -> fix and **new** commit. Amend only if user asks, HEAD is yours, not pushed. No secrets.
+
+## Flow
+
+1. **Inspect (parallel):** `git status`, `git diff`, `git diff --cached`, `git log -10 --oneline`
+2. **Stage** source/config/docs for this change only. **Skip:** debug logs, `_screenshots/`, `.git-commit-msg-tmp.txt`, `.git-msg-editor.ps1`, `scripts/__pycache__/`, stray `deps/txiki` noise.
+3. **Message** in `.git-commit-msg-tmp.txt`:
+   - Subject: `<type>(<scope>): <short summary>` (~72 chars)
+   - Body: why (1-2 sentences), then named sections per diff layer with bullet paths/symbols
+   - ASCII punctuation only (no em dash, smart quotes, ellipsis)
+4. **Normalize:** `python scripts/normalize_commit_msg.py` (repo root; fixes UTF-8 / smart punctuation)
+5. **Commit (PowerShell - no HEREDOC):** `git commit -F .git-commit-msg-tmp.txt` then `git log -1 --format=full`. Do not commit the temp file.
+6. **Report:** hash, file count, included/excluded paths.
