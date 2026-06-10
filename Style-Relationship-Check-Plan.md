@@ -80,21 +80,6 @@ Do **not** recreate these deleted paths or parallel generators:
 
 | Retired | Was |
 |---------|-----|
-| `doc/wiki/transition_codegen.py` | Separate transition map + `trans_type.ts` generator |
-| `doc/wiki/transition_map.json` | Handler/alias map emitted by transition_codegen |
-| `doc/wiki/Transition-Map-Report.md` | Markdown report for transition_map |
-| `doc/wiki/test_transition_codegen.py` | Tests for transition_codegen |
-| `scripts/transition_property_gen.py` | Legacy `trans_type.ts` generator |
-| `scripts/transition_lvgl_map.json` | Manifest for transition_property_gen |
-| `scripts/style_prop_gen.py` | Separate `lv_style_prop.ts` generator |
-| `src/render/react/core/trans_type.ts` | Hand-maintained transition map |
-| `src/render/react/core/lv_style_prop.ts` | Hand-maintained style/transition registry |
-| `scripts/style_relationship_report.json` | Overlay manifest for lv_conf sections |
-| `doc/wiki/style_cpp_relationship.py` | Style keys to cpp keys audit (`rel-style-cpp`) |
-| `doc/wiki/style_cpp_relationship.json` | Machine-readable output for `rel-style-cpp` |
-| `doc/wiki/Style-Cpp-Relationship-Report.md` | Markdown report for `rel-style-cpp` |
-| `doc/wiki/test_style_cpp_relationship.py` | Fixture tests for `rel-style-cpp` |
-| `src/render/react/core/style_prop_maps.ts` | Planned unified runtime maps (`rel-style-maps`) |
 
 Relationship JSONs ([transition_lvgl_compare.json](transition_lvgl_compare.json), [cpp_lv_symbol_mapping.json](cpp_lv_symbol_mapping.json)) and their markdown reports stay as **audit inputs** for human review. The audit scripts themselves never write TS.
 

@@ -8,82 +8,82 @@ Machine-readable output: [cpp_lv_symbol_mapping.json](cpp_lv_symbol_mapping.json
 
 | cpp_keys | lv_symbol | status |
 |----------|-----------|--------|
-| `align-content` | LV_STYLE_FLEX_TRACK_PLACE [Num] | REAL |
-| `align-items` | LV_STYLE_FLEX_CROSS_PLACE [Num] | REAL |
-| `arc-color` | LV_STYLE_ARC_COLOR [Color] | REAL |
-| `arc-opacity` | LV_STYLE_ARC_OPA [Num] | REAL |
-| `arc-rounded` | LV_STYLE_ARC_ROUNDED [Num] | REAL |
-| `arc-width` | LV_STYLE_ARC_WIDTH [Num] | REAL |
+| `width`, `width_pct` | LV_STYLE_WIDTH [Num] | REAL |
+| `max-width`, `max-width_pct` | LV_STYLE_MAX_WIDTH [Num] | REAL |
+| `min-width`, `min-width_pct` | LV_STYLE_MIN_WIDTH [Num] | REAL |
+| `height`, `height_pct` | LV_STYLE_HEIGHT [Num] | REAL |
+| `max-height`, `max-height_pct` | LV_STYLE_MAX_HEIGHT [Num] | REAL |
+| `min-height`, `min-height_pct` | LV_STYLE_MIN_HEIGHT [Num] | REAL |
+| `left`, `left_pct` | LV_STYLE_X [Num] | REAL |
+| `top`, `top_pct` | LV_STYLE_Y [Num] | REAL |
 | `background-color` | LV_STYLE_BG_COLOR [Color] | REAL |
+| `background-opacity` | LV_STYLE_BG_OPA [Num] | REAL |
 | `background-grad-color` | LV_STYLE_BG_GRAD_COLOR [Color] | REAL |
 | `background-grad-color-dir` | LV_STYLE_BG_GRAD_DIR [Num] | REAL |
-| `background-opacity` | LV_STYLE_BG_OPA [Num] | REAL |
-| `border-color` | LV_STYLE_BORDER_COLOR [Color] | REAL |
-| `border-opacity` | LV_STYLE_BORDER_OPA [Num] | REAL |
 | `border-radius` | LV_STYLE_RADIUS [Num] | REAL |
-| `border-side` | LV_STYLE_BORDER_SIDE [Num] | REAL |
-| `border-width` | LV_STYLE_BORDER_WIDTH [Num] | REAL |
-| `column-spacing` | LV_STYLE_PAD_COLUMN [Num] | REAL |
+| `arc-width` | LV_STYLE_ARC_WIDTH [Num] | REAL |
+| `arc-rounded` | LV_STYLE_ARC_ROUNDED [Num] | REAL |
+| `arc-color` | LV_STYLE_ARC_COLOR [Color] | REAL |
+| `arc-opacity` | LV_STYLE_ARC_OPA [Num] | REAL |
 | `flex-flow` | LV_STYLE_FLEX_FLOW [Num] | REAL |
 | `flex-grow` | LV_STYLE_FLEX_GROW [Num] | REAL |
-| `font-size`, `font-size-1` | LV_STYLE_TEXT_FONT [Ptr] | REAL |
-| `height`, `height_pct` | LV_STYLE_HEIGHT [Num] | REAL |
-| `img-opacity` | LV_STYLE_IMG_OPA [Num] | REAL |
 | `justify-content` | LV_STYLE_FLEX_MAIN_PLACE [Num] | REAL |
-| `left`, `left_pct` | LV_STYLE_X [Num] | REAL |
-| `letter-spacing` | LV_STYLE_TEXT_LETTER_SPACE [Num] | REAL |
-| `line-color` | LV_STYLE_LINE_COLOR [Color] | REAL |
-| `line-rounded` | LV_STYLE_LINE_ROUNDED [Num] | REAL |
-| `line-spacing` | LV_STYLE_TEXT_LINE_SPACE [Num] | REAL |
-| `line-width` | LV_STYLE_LINE_WIDTH [Num] | REAL |
-| `max-height`, `max-height_pct` | LV_STYLE_MAX_HEIGHT [Num] | REAL |
-| `max-width`, `max-width_pct` | LV_STYLE_MAX_WIDTH [Num] | REAL |
-| `min-height`, `min-height_pct` | LV_STYLE_MIN_HEIGHT [Num] | REAL |
-| `min-width`, `min-width_pct` | LV_STYLE_MIN_WIDTH [Num] | REAL |
-| `opacity` | LV_STYLE_OPA [Num] | REAL |
-| `outline-color` | LV_STYLE_OUTLINE_COLOR [Color] | REAL |
-| `outline-opacity` | LV_STYLE_OUTLINE_OPA [Num] | REAL |
-| `outline-padding` | LV_STYLE_OUTLINE_PAD [Num] | REAL |
-| `outline-width` | LV_STYLE_OUTLINE_WIDTH [Num] | REAL |
-| `padding-bottom` | LV_STYLE_PAD_BOTTOM [Num] | REAL |
+| `align-items` | LV_STYLE_FLEX_CROSS_PLACE [Num] | REAL |
+| `align-content` | LV_STYLE_FLEX_TRACK_PLACE [Num] | REAL |
 | `padding-left` | LV_STYLE_PAD_LEFT [Num] | REAL |
 | `padding-right` | LV_STYLE_PAD_RIGHT [Num] | REAL |
+| `padding-bottom` | LV_STYLE_PAD_BOTTOM [Num] | REAL |
 | `padding-top` | LV_STYLE_PAD_TOP [Num] | REAL |
-| `recolor` | LV_STYLE_IMG_RECOLOR [Color] | REAL |
-| `recolor-opacity` | LV_STYLE_IMG_RECOLOR_OPA [Num] | REAL |
-| `rotate` | LV_STYLE_TRANSFORM_ANGLE [Num] | REAL |
-| `row-spacing` | LV_STYLE_PAD_ROW [Num] | REAL |
-| `scale` | LV_STYLE_TRANSFORM_ZOOM [Num] | REAL |
-| `shadow-color` | LV_STYLE_SHADOW_COLOR [Color] | REAL |
-| `shadow-offset-x` | LV_STYLE_SHADOW_OFS_X [Num] | REAL |
-| `shadow-offset-y` | LV_STYLE_SHADOW_OFS_Y [Num] | REAL |
-| `shadow-opacity` | LV_STYLE_SHADOW_OPA [Num] | REAL |
-| `shadow-spread` | LV_STYLE_SHADOW_SPREAD [Num] | REAL |
-| `shadow-width` | LV_STYLE_SHADOW_WIDTH [Num] | REAL |
-| `style-transition-time` | LV_STYLE_ANIM_TIME [Num] | REAL |
+| `border-width` | LV_STYLE_BORDER_WIDTH [Num] | REAL |
+| `border-opacity` | LV_STYLE_BORDER_OPA [Num] | REAL |
+| `border-color` | LV_STYLE_BORDER_COLOR [Color] | REAL |
+| `border-side` | LV_STYLE_BORDER_SIDE [Num] | REAL |
+| `outline-width` | LV_STYLE_OUTLINE_WIDTH [Num] | REAL |
+| `outline-opacity` | LV_STYLE_OUTLINE_OPA [Num] | REAL |
+| `outline-color` | LV_STYLE_OUTLINE_COLOR [Color] | REAL |
+| `outline-padding` | LV_STYLE_OUTLINE_PAD [Num] | REAL |
+| `font-size`, `font-size-1` | LV_STYLE_TEXT_FONT [Ptr] | REAL |
+| `letter-spacing` | LV_STYLE_TEXT_LETTER_SPACE [Num] | REAL |
 | `text-align` | LV_STYLE_TEXT_ALIGN [Num] | REAL |
-| `text-color` | LV_STYLE_TEXT_COLOR [Color] | REAL |
 | `text-decoration` | LV_STYLE_TEXT_DECOR [Num] | REAL |
-| `top`, `top_pct` | LV_STYLE_Y [Num] | REAL |
-| `transform-height` | LV_STYLE_TRANSFORM_HEIGHT [Num] | REAL |
-| `transform-width` | LV_STYLE_TRANSFORM_WIDTH [Num] | REAL |
+| `line-spacing` | LV_STYLE_TEXT_LINE_SPACE [Num] | REAL |
+| `opacity` | LV_STYLE_OPA [Num] | REAL |
+| `img-opacity` | LV_STYLE_IMG_OPA [Num] | REAL |
+| `recolor-opacity` | LV_STYLE_IMG_RECOLOR_OPA [Num] | REAL |
 | `translateX` | LV_STYLE_TRANSLATE_X [Num] | REAL |
 | `translateY` | LV_STYLE_TRANSLATE_Y [Num] | REAL |
-| `width`, `width_pct` | LV_STYLE_WIDTH [Num] | REAL |
-| `chart-scaleX` | LV_STYLE_CSS_CHART_SCALE_X (obj-dispatch) | VIRTUAL |
-| `chart-scaleY` | LV_STYLE_CSS_CHART_SCALE_Y (obj-dispatch) | VIRTUAL |
+| `scale` | LV_STYLE_TRANSFORM_ZOOM [Num] | REAL |
+| `rotate` | LV_STYLE_TRANSFORM_ANGLE [Num] | REAL |
+| `transform-width` | LV_STYLE_TRANSFORM_WIDTH [Num] | REAL |
+| `transform-height` | LV_STYLE_TRANSFORM_HEIGHT [Num] | REAL |
+| `style-transition-time` | LV_STYLE_ANIM_TIME [Num] | REAL |
+| `text-color` | LV_STYLE_TEXT_COLOR [Color] | REAL |
+| `recolor` | LV_STYLE_IMG_RECOLOR [Color] | REAL |
+| `row-spacing` | LV_STYLE_PAD_ROW [Num] | REAL |
+| `column-spacing` | LV_STYLE_PAD_COLUMN [Num] | REAL |
+| `line-width` | LV_STYLE_LINE_WIDTH [Num] | REAL |
+| `line-color` | LV_STYLE_LINE_COLOR [Color] | REAL |
+| `line-rounded` | LV_STYLE_LINE_ROUNDED [Num] | REAL |
+| `shadow-width` | LV_STYLE_SHADOW_WIDTH [Num] | REAL |
+| `shadow-color` | LV_STYLE_SHADOW_COLOR [Color] | REAL |
+| `shadow-spread` | LV_STYLE_SHADOW_SPREAD [Num] | REAL |
+| `shadow-opacity` | LV_STYLE_SHADOW_OPA [Num] | REAL |
+| `shadow-offset-x` | LV_STYLE_SHADOW_OFS_X [Num] | REAL |
+| `shadow-offset-y` | LV_STYLE_SHADOW_OFS_Y [Num] | REAL |
 | `display` | LV_STYLE_CSS_DISPLAY (obj-dispatch) | VIRTUAL |
 | `flex-align` | LV_STYLE_CSS_FLEX_ALIGN (obj-dispatch) | VIRTUAL |
-| `grid-align` | LV_STYLE_CSS_GRID_ALIGN (obj-dispatch) | VIRTUAL |
-| `grid-child` | LV_STYLE_CSS_GRID_CHILD (obj-dispatch) | VIRTUAL |
-| `grid-template` | LV_STYLE_CSS_GRID_TEMPLATE (obj-dispatch) | VIRTUAL |
-| `img-origin` | LV_STYLE_CSS_IMG_ORIGIN (obj-dispatch) | VIRTUAL |
-| `img-rotate` | LV_STYLE_CSS_IMG_ROTATE (obj-dispatch) | VIRTUAL |
-| `img-scale` | LV_STYLE_CSS_IMG_SCALE (obj-dispatch) | VIRTUAL |
-| `overflow` | LV_STYLE_CSS_OVERFLOW (obj-dispatch) | VIRTUAL |
+| `text-overflow` | LV_STYLE_CSS_TEXT_OVERFLOW (obj-dispatch) | VIRTUAL |
 | `overflow-scrolling` | LV_STYLE_CSS_OVERFLOW_SCROLLING (obj-dispatch) | VIRTUAL |
-| `position` | LV_STYLE_CSS_POSITION (obj-dispatch) | VIRTUAL |
-| `scroll-enable-snap` | LV_STYLE_CSS_SCROLL_ENABLE_SNAP (obj-dispatch) | VIRTUAL |
+| `overflow` | LV_STYLE_CSS_OVERFLOW (obj-dispatch) | VIRTUAL |
 | `scroll-snap-x` | LV_STYLE_CSS_SCROLL_SNAP_X (obj-dispatch) | VIRTUAL |
 | `scroll-snap-y` | LV_STYLE_CSS_SCROLL_SNAP_Y (obj-dispatch) | VIRTUAL |
-| `text-overflow` | LV_STYLE_CSS_TEXT_OVERFLOW (obj-dispatch) | VIRTUAL |
+| `scroll-enable-snap` | LV_STYLE_CSS_SCROLL_ENABLE_SNAP (obj-dispatch) | VIRTUAL |
+| `img-scale` | LV_STYLE_CSS_IMG_SCALE (obj-dispatch) | VIRTUAL |
+| `img-rotate` | LV_STYLE_CSS_IMG_ROTATE (obj-dispatch) | VIRTUAL |
+| `img-origin` | LV_STYLE_CSS_IMG_ORIGIN (obj-dispatch) | VIRTUAL |
+| `chart-scaleX` | LV_STYLE_CSS_CHART_SCALE_X (obj-dispatch) | VIRTUAL |
+| `chart-scaleY` | LV_STYLE_CSS_CHART_SCALE_Y (obj-dispatch) | VIRTUAL |
+| `position` | LV_STYLE_CSS_POSITION (obj-dispatch) | VIRTUAL |
+| `grid-template` | LV_STYLE_CSS_GRID_TEMPLATE (obj-dispatch) | VIRTUAL |
+| `grid-child` | LV_STYLE_CSS_GRID_CHILD (obj-dispatch) | VIRTUAL |
+| `grid-align` | LV_STYLE_CSS_GRID_ALIGN (obj-dispatch) | VIRTUAL |

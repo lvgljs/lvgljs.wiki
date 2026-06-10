@@ -106,6 +106,7 @@ class RawRow:
     status: str = ""
     value_kind: str = ""
     cpp_lv_symbol: str = ""
+    order_index: int = 0
 
 
 @dataclass
@@ -114,6 +115,7 @@ class GroupRow:
     slots: list[Slot]
     status: str
     cpp_lv_symbol: str = ""
+    order_index: int = 0
 
 
 def setter_suffix_to_lv_symbol(suffix: str) -> str:
@@ -293,7 +295,7 @@ def build_raw_rows(
     lvgl_kinds: dict[str, str],
 ) -> list[RawRow]:
     rows: list[RawRow] = []
-    for cpp_key, handler in entries:
+    for order_index, (cpp_key, handler) in enumerate(entries):
         body = extract_function_body(handler, combined_cpp)
         if not body:
             raise RuntimeError(f"handler {handler!r} for cpp_key {cpp_key!r} not found")
@@ -315,12 +317,14 @@ def build_raw_rows(
                 status=status,
                 value_kind=row_value_kind(slots, lvgl_kinds),
                 cpp_lv_symbol=infer_lv_symbol(cpp_key, slots, status),
+                order_index=order_index,
             )
         )
     return rows
 
 
 def build_groups(raw: list[RawRow], lvgl_kinds: dict[str, str]) -> list[GroupRow]:
+    key_order: dict[str, int] = {row.cpp_key: row.order_index for row in raw}
     merge_buckets: dict[str, list[str]] = {}
     singles: list[RawRow] = []
 
@@ -331,17 +335,24 @@ def build_groups(raw: list[RawRow], lvgl_kinds: dict[str, str]) -> list[GroupRow
             continue
         merge_buckets.setdefault(key, []).append(row.cpp_key)
 
+    def keys_in_style_order(cpp_keys: list[str]) -> list[str]:
+        return sorted(cpp_keys, key=lambda key: key_order[key])
+
+    def group_order_index(cpp_keys: list[str]) -> int:
+        return min(key_order[key] for key in cpp_keys)
+
     groups: list[GroupRow] = []
-    for lv_symbol in sorted(merge_buckets):
-        cpp_keys = sorted(merge_buckets[lv_symbol])
+    for lv_symbol, cpp_keys in merge_buckets.items():
+        ordered_keys = keys_in_style_order(cpp_keys)
         slots = annotate_slot_kinds([Slot(lv_symbol=lv_symbol)], lvgl_kinds)
         status = classify_slots(slots)
         groups.append(
             GroupRow(
-                cpp_keys=cpp_keys,
+                cpp_keys=ordered_keys,
                 slots=slots,
                 status=status,
-                cpp_lv_symbol=infer_lv_symbol(cpp_keys[0], slots, status),
+                cpp_lv_symbol=infer_lv_symbol(ordered_keys[0], slots, status),
+                order_index=group_order_index(ordered_keys),
             )
         )
 
@@ -352,13 +363,14 @@ def build_groups(raw: list[RawRow], lvgl_kinds: dict[str, str]) -> list[GroupRow
                 slots=list(row.slots),
                 status=row.status,
                 cpp_lv_symbol=row.cpp_lv_symbol,
+                order_index=row.order_index,
             )
         )
 
     groups.sort(
         key=lambda group: (
             STATUS_ORDER.get(group.status, 9),
-            group.cpp_keys[0],
+            group.order_index,
         )
     )
     return groups
