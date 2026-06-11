@@ -16,5 +16,40 @@ alwaysApply: true
    - Body: why (1-2 sentences), then named sections per diff layer with bullet paths/symbols
    - ASCII punctuation only (no em dash, smart quotes, ellipsis)
 4. **Normalize:** `python scripts/normalize_commit_msg.py` (repo root; fixes UTF-8 / smart punctuation)
-5. **Commit (PowerShell - no HEREDOC):** `git commit -F .git-commit-msg-tmp.txt` then `git log -1 --format=full`. Do not commit the temp file.
+5. **Commit (PowerShell - no bash heredoc):** `git commit -F .git-commit-msg-tmp.txt` then `git log -1 --format=full`. Do not commit the temp file.
 6. **Report:** hash, file count, included/excluded paths.
+
+## PowerShell syntax (first attempt)
+
+This workspace shell is **PowerShell on Windows**. Never use bash heredoc - it fails with `ParserError: Missing file specification after redirection operator`.
+
+```powershell
+# BAD
+git commit -m "$(cat <<'EOF'
+subject
+body
+EOF
+)"
+```
+
+**Preferred for agent commits:** write message to `.git-commit-msg-tmp.txt`, normalize, then `git commit -F .git-commit-msg-tmp.txt` (step 5 above).
+
+**Quick one-off commits without temp file:**
+
+```powershell
+git commit -m "type(scope): subject" -m "Body paragraph."
+```
+
+**Longer inline message:**
+
+```powershell
+git commit -m @"
+type(scope): subject
+
+Body paragraph one.
+"@
+```
+
+**PR body (`gh pr create`):** use `--body @"..."@` or a temp file - not bash heredoc.
+
+Default assumption is PowerShell unless the user says Git Bash or WSL is the active shell.

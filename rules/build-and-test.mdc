@@ -16,22 +16,38 @@ yarn run gen:all:check
 
 `gen:all:check` = validators + `tsc --noEmit` + `normalize_markdown`. Main CI gate. TS-only edits do not need a native rebuild.
 
-## Bundled demos/tests
+## Running demos/tests (`lvgljs.exe run ¡­`)
 
-```powershell
-yarn run build
-```
+**Always build before run** ¡ª raw JSX is not loaded; the runner expects bundled `index.js`.
 
-Output: `demo/**/index.js`, `test/**/index.js`. Run before runtime tests if bundles are missing.
-
-## Native build (C++ / lv_conf only)
+1. **Native** (C++ / lv_conf / native bridge changes):
 
 ```powershell
 & "${env:ProgramFiles}\Microsoft Visual Studio\2022\Community\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -SkipAutomaticLocation
 cd build/x64-pc-windows-msvc
 ninja
-.\build\x64-pc-windows-msvc\lvgljs.exe run .\demo\widgets\index.js
+cd ../..
 ```
+
+2. **JS bundles** (React/TS/style pipe changes):
+
+```powershell
+yarn run build
+```
+
+3. **Run** (from repo root):
+
+```powershell
+.\build\x64-pc-windows-msvc\lvgljs.exe run .\test\button\1\index.js
+```
+
+If unsure what changed, run both native build and `yarn run build` before `run`.
+
+Output: `demo/**/index.js`, `test/**/index.js` (gitignored until `yarn run build`).
+
+## Native build only (C++ / lv_conf)
+
+Same as step 1 above. TS-only pipe/gen edits do **not** require native rebuild.
 
 ## Manual smoke (when relevant)
 
