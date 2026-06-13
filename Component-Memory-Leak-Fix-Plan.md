@@ -16,10 +16,10 @@ Related: [Bridge & Component Alignment Plan](Bridge-&-Component-Alignment-Plan) 
 
 | # | ID | Title | Focus | Priority | Status |
 |---|-----|-------|-------|----------|--------|
-| 1 | `leak-reconciler-unmount` | [Reconciler unmount cleanup](#reconciler-unmount-cleanup) | `removeChild` must mirror container teardown | P0 | Not started |
-| 2 | `leak-instance-map-events` | [Instance map and event teardown](#instance-map-and-event-teardown) | `instanceMap`, `unRegistEvent`, style proxy GC | P0 | Not started |
-| 3 | `leak-native-destroy-path` | [Native destroy path audit](#native-destroy-path-audit) | `close()`, finalizers, styles, LVGL event cb | P1 | Partial |
-| 4 | `leak-probe-harness` | [Leak probe harness](#leak-probe-harness) | TS runtime tests + `getCompMapSize` gate | P1 | In progress |
+| 1 | `leak-reconciler-unmount` | [Reconciler unmount cleanup](#reconciler-unmount-cleanup) | `removeChild` must mirror container teardown | P0 | Done |
+| 2 | `leak-instance-map-events` | [Instance map and event teardown](#instance-map-and-event-teardown) | `instanceMap`, `unRegistEvent`, style proxy GC | P0 | Done |
+| 3 | `leak-native-destroy-path` | [Native destroy path audit](#native-destroy-path-audit) | `close()`, finalizers, styles, LVGL event cb | P1 | Done |
+| 4 | `leak-probe-harness` | [Leak probe harness](#leak-probe-harness) | TS runtime tests + `getCompMapSize` gate | P1 | Done |
 | 5 | `leak-widgets-smoke` | [Widgets calendar smoke](#widgets-calendar-smoke) | Repeat open/close in real demo | P2 | Not started |
 
 - [Reconciler unmount cleanup](#reconciler-unmount-cleanup)
@@ -46,7 +46,7 @@ Probe command (after `yarn run build` and native rebuild):
 .\build\x64-pc-windows-msvc\lvgljs.exe run scripts\cli-test-runner.js test\runtime\calendar-leak\index.js
 ```
 
-Expected exit: `TEST_EXIT_OK` (95). Current: `FAIL: iteration 1/1000: comp_map 3, expected 1`.
+Expected exit: `TEST_EXIT_OK` (95). Verified after reconciler + native teardown fix.
 
 ---
 
