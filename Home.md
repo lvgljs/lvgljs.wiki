@@ -10,6 +10,7 @@ Development plans and migration guides for the lvgljs project.
 | [Style batch pipeline + core strict TypeScript plan](style-batch-pipeline-plan) | Direct `Uint32Array` style batch in `StyleSheet.transform`; strict `tsc` for `src/render/react/core` |
 | [Style Refactor Migration Checklist](Style-Refactor-Migration-Checklist) | Phase checkboxes (`style-*` IDs), verification commands, smoke matrix |
 | [Bridge & Component Alignment Plan](Bridge-&-Component-Alignment-Plan) | Keep TS bridge, React wrappers, and C++ `*_wrap.cpp` bindings in sync |
+| [Component Memory Leak Fix Plan](Component-Memory-Leak-Fix-Plan) | Reconciler unmount teardown, native `comp_map` leak probes (Mask/Calendar) |
 | [Style Relationship Check Plan](Style-Relationship-Check-Plan) | Baseline compare + cpp handler audits (`rel-trans-compare`, `rel-cpp-trans`) |
 | [Style Pipeline Test Plan](Style-Pipeline-Test-Plan) | Vitest unit tests for style normalizers, pipes, pipeline, and post-process |
 | [Upgrade lv_conf*.h task](lv_conf-upgrade-task) | Migrate `deps/lv_conf_sim.h` and `deps/lv_conf_device.h` from LVGL v8.2 to v9.5 template |
