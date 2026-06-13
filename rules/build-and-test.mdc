@@ -18,7 +18,7 @@ yarn run gen:all:check
 
 ## Running demos/tests (`lvgljs.exe run ¡­`)
 
-**Always build before run** ¡ª raw JSX is not loaded; the runner expects bundled `index.js`.
+**Always build before run** -- raw JSX is not loaded; the runner expects bundled `index.js`.
 
 1. **Native** (C++ / lv_conf / native bridge changes):
 
