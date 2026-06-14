@@ -14,7 +14,7 @@ Development plans and migration guides for the lvgljs project.
 | [Style Relationship Check Plan](Style-Relationship-Check-Plan) | Baseline compare + cpp handler audits (`rel-trans-compare`, `rel-cpp-trans`) |
 | [Style Pipeline Test Plan](Style-Pipeline-Test-Plan) | Vitest unit tests for style normalizers, pipes, pipeline, and post-process |
 | [Upgrade lv_conf*.h task](lv_conf-upgrade-task) | Migrate `deps/lv_conf_sim.h` and `deps/lv_conf_device.h` from LVGL v8.2 to v9.5 template |
-| [Chart LVGL 9 Migration Plan](Chart-LVGL-9-Migration-Plan) | Migrate `chart.cpp` from LVGL 8.2 chart/axis APIs to 9.5 chart + `lv_scale` pattern |
+| [Chart LVGL 9 Migration Plan](Chart-LVGL-9-Migration-Plan) | LVGL 9.5 chart + `lv_scale` migration; frozen user/bridge API; six phases + future work |
 
 Related style plans: [Style Relationship Check Plan](Style-Relationship-Check-Plan) complements [Style System Refactor](Style-System-Refactor).
 
