@@ -35,7 +35,7 @@ Editing rules: [Home - Plan conventions](Home#plan-conventions).
 |---|-----|-------|-------|--------|
 | 1 | `chart-api-rename` | [Compile and rename](#compile-and-rename) | Minimal mechanical compile fix; **green `ninja`**; runtime may be wrong | Not started |
 | 2 | `chart-js-prep` | [Minimal comp.ts fixes](#minimal-comp-ts-fixes) | Runtime guards + style diff bugs only; **no** `chartAxis.ts` | Not started |
-| 3 | `chart-wrapper-layout` | [Wrapper, style routing, and events](#wrapper-style-routing-and-events) | Flex wrapper + `chart_obj`; style/event/zoom consumers | Not started |
+| 3 | `chart-wrapper-layout` | [Wrapper, style routing, and events](#wrapper-style-routing-and-events) | Flex wrapper + `chart_obj`; virtual `styleTarget`; events; zoom | Not started |
 | 4 | `chart-series-data` | [Series data writes](#series-data-writes) | Correct series API usage + refresh + bounds | Not started |
 | 5 | `chart-scale-axes` | [Scale widgets for ticks and labels](#scale-widgets-for-ticks-and-labels) | Category vs numeric scale paths; `lv_scale` | Not started |
 | 6 | `chart-bridge-verify` | [Bridge layer and verification](#bridge-layer-and-verification) | Docs; smoke `test/chart/*` | Not started |
@@ -58,9 +58,10 @@ Editing rules: [Home - Plan conventions](Home#plan-conventions).
 
 | File | Why |
 |------|-----|
-| `src/render/native/components/chart/chart.hpp` | Phase 3: `chart_obj`, `setStyle` override declaration; phase 5: scales, label pointer storage, `#include widgets/scale/lv_scale.h` |
-| `src/render/native/components/chart/chart.cpp` | Core migration; **`Chart::setStyle` override** (required) |
-| `src/render/native/core/basic/comp.hpp` | Only if user picks virtual `getChartTarget()`; **default: no change** (cast in click/select) |
+| `src/render/native/components/chart/chart.hpp` | Phase 3: `chart_obj`, `styleTarget()` override; phase 5: scales, label pointer storage, `#include widgets/scale/lv_scale.h` |
+| `src/render/native/components/chart/chart.cpp` | Core migration; **`Chart::styleTarget()` override** (phase 3) |
+| `src/render/native/core/basic/comp.hpp` | Phase 3: virtual `styleTarget(int32_t type)` defaulting to `instance` |
+| `src/render/native/core/basic/comp.cpp` | Phase 3: `setStyle` uses `styleTarget(type)` instead of hard-coded `instance` |
 | `src/render/native/core/event/click/click.cpp` | Chart APIs must use `chart_obj`, not wrapper |
 | `src/render/native/core/event/select/select.cpp` | Same as click |
 | `src/render/native/core/style/style.cpp` | Phase 1: no-op `CompSetChartScaleX/Y` stubs; phase 3: scroll-width zoom |
@@ -119,7 +120,7 @@ LVGL 9.5 adds `LV_CHART_TYPE_CURVE` and `LV_CHART_TYPE_STACKED` (constants in `l
 | User + bridge API | Frozen - no prop or `chart_wrap.cpp` method changes | All |
 | `topAxisData` / `bottomAxisData` | Option B - accept props, no-op in `comp.ts`, native stays commented | 2 (JS) |
 | Chart zoom | Scroll on wrapper + wider `chart_obj` (not generic wrapper transform) | 3 |
-| Style parts routing | Required `Chart::setStyle` override | 3 |
+| Style parts routing | Virtual **`BasicComponent::styleTarget(type)`** + **`Chart::styleTarget` override**; `chart_wrap.cpp` unchanged (`nativeSetStyle` path stays as-is) | 3 |
 | Press / hit-testing layout | Click flags on `chart_obj`, bubble to wrapper | 3 |
 | Scatter vs line series storage | **Separate `scatter_series` vector** in native; `setScatterData` must not reuse `left_axis` | 4 |
 | Category vs numeric axis ticks | **Native** in phase 5 from stored `*AxisLabels` / ranges; no `chartAxis.ts` | 5 |
@@ -283,7 +284,7 @@ Layout and zoom defaults: [Pre-coding decisions](#pre-coding-decisions) (resolve
 |------|-------------|
 | Wrapper + `chart_obj` | [Wrapper, style routing, and events](#wrapper-style-routing-and-events) |
 | Working chart zoom (`transform: scaleX/Y`) | Same (replaces phase 1 no-op stubs) |
-| `Chart::setStyle` override | Same |
+| `Chart::setStyle` override / `styleTarget` hook | [Wrapper, style routing, and events](#wrapper-style-routing-and-events) |
 | `getChartTarget()` / click / select fixes | Same |
 | `lv_scale` widgets and label pointers | [Scale widgets for ticks and labels](#scale-widgets-for-ticks-and-labels) |
 | Right-axis theme color bug (`PRIMARY_Y` vs `SECONDARY_Y`) | [Series data writes](#series-data-writes) |
@@ -314,28 +315,37 @@ ninja
 
 **Before starting:** confirm deferred choices for phase 3 in [Pre-coding decisions](#pre-coding-decisions) with the user.
 
-**Files:** `chart.hpp`, `chart.cpp`, `click.cpp`, `select.cpp`, `style.cpp`
+**Files:** `chart.hpp`, `chart.cpp`, `comp.hpp`, `comp.cpp`, `click.cpp`, `select.cpp`, `style.cpp`
 
 ### Wrapper and chart_obj
 
 1. Constructor creates wrapper `instance` on parent; create `chart_obj` inside wrapper immediately (avoid a second pass over `this->instance` later).
 2. **Retarget all `lv_chart_*` calls in `chart.cpp`** from `this->instance` to `this->chart_obj` (type, range, series, point count, div lines, etc.). After this phase `instance` is the wrapper only.
-3. Declare and implement **`Chart::setStyle` override** in `chart.hpp` / `chart.cpp` (see style routing below).
+3. Add virtual **`styleTarget(int32_t type)`** (see [Style target routing](#style-target-routing)); **`chart_wrap.cpp` unchanged**.
 4. Wire flex layout (column first; add row when left/right scales appear in [Scale widgets for ticks and labels](#scale-widgets-for-ticks-and-labels)).
 5. `lv_obj_set_user_data(instance, this)` and group membership stay on wrapper.
 6. Click flags on `chart_obj` with `LV_OBJ_FLAG_EVENT_BUBBLE` so wrapper receives bubbled events.
 
-### Style routing (required `Chart::setStyle` override)
+### Style target routing (virtual hook)
 
-`BasicComponent::setStyle` always passes `this->instance` to `apply_style_props_batch` and `lv_obj_add_style`. Override on `Chart`:
+**Problem:** after the wrapper split, `BasicComponent::setStyle` can no longer pass every style to `this->instance`. `itemStyle` / `indicatorStyle` / `onPressedStyle` must land on **`chart_obj`**; MAIN (width, height, background) stays on the **wrapper**.
 
-| Style part / handler | Target |
-|----------------------|--------|
-| `LV_PART_MAIN` (width, height, padding, background) | `instance` (wrapper) |
-| `LV_PART_ITEMS`, `LV_PART_INDICATOR` (`itemStyle`, `indicatorStyle`) | `chart_obj` |
-| `chart-scaleX` / `chart-scaleY` CSS handlers | Resolve `Chart*` from user data; scroll **`instance`** (wrapper), set width/height on **`chart_obj`** |
+**TS and bridge unchanged:** `comp.ts` already calls `nativeSetStyle` with the correct part types (`STYLE_TYPE.PART_ITEMS`, `PART_INDICATOR`, `STATE_PRESSED`). No new bridge methods.
 
-Override must map part -> LV object before `lv_obj_add_style`. Chart-scale handlers in `style.cpp` need the owning `Chart` (both wrapper and `chart_obj`), not a single `lv_obj_t*` passed through the generic batch path.
+**Native change (minimal):**
+
+1. **`comp.hpp` / `comp.cpp`:** add `virtual lv_obj_t* styleTarget(int32_t type) { return this->instance; }`. In `setStyle`, use `styleTarget(type)` for `apply_style_props_batch`, `lv_obj_add_style`, and `lv_obj_refresh_style` (three call sites).
+2. **`chart.hpp` / `chart.cpp`:** override `styleTarget` - return `chart_obj` for chart part styles, else wrapper:
+
+| `type` (from existing `comp.ts` / bridge) | Target |
+|-------------------------------------------|--------|
+| `LV_PART_MAIN` (component `style`, width, height, padding, background) | `instance` (wrapper) |
+| `LV_PART_ITEMS`, `LV_PART_INDICATOR`, pressed state (`onPressedStyle`) | `chart_obj` |
+| `chart-scaleX` / `chart-scaleY` CSS handlers | Not via `styleTarget` - see [Chart zoom](#chart-zoom) |
+
+Do **not** override full `setStyle` on Chart or add Chart-specific branches in `comp.cpp` (keeps diff small; `chart_wrap.cpp` stays frozen).
+
+Chart-scale handlers in `style.cpp` still resolve `Chart*` from wrapper `user_data` and touch both wrapper (scroll) and `chart_obj` (size).
 
 ### Chart zoom
 
@@ -524,6 +534,7 @@ End-state reference (after phases 3-5). During phases 1-3, follow phase sections
 | `setTopAxisData` / `setBottomAxisData` | unchanged (stay commented; out of scope) |
 | `setScatterData` | separate `scatter_series` vector + x/y arrays or `lv_chart_set_series_value_by_id2` |
 | `draw_event_cb` | delete |
+| `nativeSetStyle` / `comp.ts` styles | Unchanged bridge; `BasicComponent::styleTarget(type)` routes MAIN to wrapper, chart parts to `chart_obj` |
 
 ---
 
@@ -549,7 +560,7 @@ Land **in order** (each PR builds on the previous). **Default: one plan phase pe
 |-------|-------------------|-------------|------------|----------|
 | 1 | `chart: native compile (LVGL 9 rename)` | 1 - `chart-api-rename` | `chart.hpp`, `chart.cpp`, `style.cpp` stubs | Green `ninja`; runtime still broken |
 | 2 | `chart: minimal comp.ts runtime fixes` | 2 - `chart-js-prep` | `comp.ts` only (~10 lines) | Style diff fixes; top/bottom data no-ops |
-| 3 | `chart: wrapper, style routing, zoom, events` | 3 - `chart-wrapper-layout` | `chart`, `click`, `select`, `style` | Wrapper + `chart_obj`; scroll zoom; press events |
+| 3 | `chart: wrapper, styleTarget hook, zoom, events` | 3 - `chart-wrapper-layout` | `chart`, `comp.hpp/cpp`, `click`, `select`, `style` | Wrapper + `chart_obj`; `styleTarget`; scroll zoom; press events |
 | 4 | `chart: series data and refresh` | 4 - `chart-series-data` | `chart.hpp`, `chart.cpp` | Line/bar/scatter data; bug fixes in known-bugs table |
 | 5 | `chart: bottom scale and labels` | 5a - scale sub-step 1 | `chart.cpp` | `test/chart/2` month labels |
 | 6 | `chart: left/right scales` | 5b - scale sub-step 2 | `chart.cpp` | Dual Y + scatter axes; `test/chart/5` ticks |
