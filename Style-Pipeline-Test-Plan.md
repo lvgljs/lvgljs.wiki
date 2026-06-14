@@ -2,7 +2,9 @@
 
 Test suites for the style refactor: centralized types in `src/render/react/core/style/type.ts`, direct `StyleBatch` pushes in pipe modules, `Normalize*` helpers in `util.ts`, strict core TypeScript (`src/render/react/core/tsconfig.json`), and the `transformStyle` pipeline in `index.ts`.
 
-Related: [Style System Refactor](Style-System-Refactor), [Style Refactor Migration Checklist](Style-Refactor-Migration-Checklist). Editing rules: [Home - Plan conventions](Home#plan-conventions).
+Related: [Style System Refactor](Style-System-Refactor), [Style Refactor Migration Checklist](Style-Refactor-Migration-Checklist).
+
+Editing rules: [plan-conventions](rules/plan-conventions).
 
 ## Phases
 

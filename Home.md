@@ -36,7 +36,7 @@ Related style plans: [Style Relationship Check Plan](Style-Relationship-Check-Pl
 
 | Page | Description |
 |------|-------------|
-| [Agent force hints](agent-force-hints) | Cursor rules index (`doc/wiki/rules/`); links to [plan conventions](#plan-conventions) on this page |
+| [Agent force hints](agent-force-hints) | Cursor rules index (`doc/wiki/rules/`); plan format in [plan-conventions](rules/plan-conventions) |
 
 ## TODO
 
@@ -98,33 +98,6 @@ cursor --install-extension yzhang.markdown-all-in-one
 
 Preview with `Ctrl+Shift+V` (or `Ctrl+K V` to the side). In-page phase links then work without extra extensions.
 
-**Tradeoff:** if you rename a phase **Title**, update every `[Title](#...)` link to match the new slug. The **ID** column (`rel-trans-lvgl`, `style-batch-bridge`, etc.) stays stable for checklists and codegen; it is not used as the markdown anchor.
-
-## Phase IDs and titles
-
-Each plan has a numbered **Phases** table at the top (`#` = display order).
-
-| Column | Role |
-|--------|------|
-| **ID** | Stable slug (e.g. `style-batch-only`); plain text in the table; never changes when reordered |
-| **Title** | Readable name; section heading and link text |
-| **Focus** | One-line scope summary |
-
-See [Wiki links](#wiki-links) for same-page vs cross-page syntax.
-
-- Section heading: `## Title` (plain markdown; no `{#id}` suffix).
-- Phase table **Title** column: link with `[Title](#title-slug)`.
-- Cross-page: `[Page Title](Page-File-Name#section-slug)`.
-
-Renumber `#` rows when order changes; IDs stay fixed for checklists. Renaming a title requires updating link anchors on that page and any sibling pages that link to the section.
-
 ## Plan conventions
 
-- **Location.** All plans live under **`doc/wiki/`** only (see [doc-wiki](rules/doc-wiki)). Do not add plan pages under `doc/dev/` or elsewhere; register each plan in the **Plans** table with a sibling-page link (see [Wiki links](#wiki-links)).
-- **Retiring a plan.** To remove a plan page, delete the `.md` file and strip its **Plans** row plus every cross-link. **Never** `git checkout HEAD --` or recreate the file because links broke - see [no-auto-recover-deletions](rules/no-auto-recover-deletions).
-- **No Changes section.** Do not add a "Changes", changelog, or edit-history section to plan pages. Completed work is recorded in git history and phase status (`Done`, checkboxes). Keep plans forward-looking only.
-- **No ghost references.** When you remove a phase, task, script, or section from a plan, delete every remaining mention in that plan (phase table rows, execution-order bullets, cross-links, `Partial` / `done` callouts, strikethrough notes). Do not leave pointers to removed work; git history is enough.
-- **Phase not Step.** Use the **Phases** table with **ID** / **Title** for all plan work breakdown. Do **not** label sections or prose as "Step 1", "Step 2", or "Implementation steps".
-- **No phase numbers in prose.** Do **not** write "Phase 0", "Phase 1", etc. in plan body text, subsection titles, or cross-page descriptions. Order lives in the **Phases** table `#` column only. Refer to work by **Title** link (`[Cpp keys to LVGL symbols](#cpp-keys-to-lvgl-symbols)`) or stable **ID** slug (`` `rel-cpp-trans` ``).
-- **Phase headings.** Each phase section is `## Title`. Link phases as `[Title](#title-slug)` in the table Title column and inline on the same page. The **ID** column holds the stable slug for checklists only.
-- **Normalize after edits.** After any change to a plan page under `doc/wiki/`, run `python scripts/normalize_markdown.py --root doc/wiki` from the repo root (or `yarn gen:all`, which includes the same check). Use `--check` in CI to fail when normalization is needed. This keeps dashes, quotes, and line endings ASCII-consistent so `gen:all:check` passes.
+Single source: [plan-conventions](rules/plan-conventions) (phase table, headings, links, retire, normalize, agent checklist). General wiki link syntax remains in [Wiki links](#wiki-links) above.

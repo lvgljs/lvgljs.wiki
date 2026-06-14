@@ -8,7 +8,7 @@ Route **all** style properties through a numeric batch channel (`StylePropBatch`
 
 **Goal:** replace the hand-maintained `transitionProperty` map in `trans.ts` with generated **`TRANSITION_PROP`** / **`ResolveTransitionProperties()`** - **done** ([Transition-property improvements](#transition-property-improvements)). Deferred work: [TODO](TODO).
 
-Editing rules: [Home - Plan conventions](Home#plan-conventions) (no Changes section; no ghost references to removed items).
+Editing rules: [plan-conventions](rules/plan-conventions).
 
 ## Phases
 
@@ -804,7 +804,7 @@ TS-only changes (`prop.ts`, pipes, gen) do not need native rebuild unless `lv_co
 
 Markdown under `doc/` must use ASCII hyphen (`-`) instead of Unicode em dash (U+2014) or en dash (U+2013). Enforced by `normalize_markdown.py --check` in `gen:all:check`. After editing docs locally, run `yarn run gen:all` if CI reports stale punctuation.
 
-**Plan pages:** do not add a "Changes" or changelog section. Edit history belongs in git; use phase status and checkboxes for completed work. When removing content from a plan, delete all remaining references to it (no ghost links or stale status). See [Home - Plan conventions](Home#plan-conventions).
+**Plan pages:** do not add a "Changes" or changelog section. Edit history belongs in git; use phase status and checkboxes for completed work. When removing content from a plan, delete all remaining references to it (no ghost links or stale status). See [plan-conventions](rules/plan-conventions).
 
 Related docs:
 

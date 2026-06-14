@@ -2,6 +2,8 @@
 
 **Note:** Commit `ed44539` is **reference only** (illustrates direct batch construction in `StyleSheet.transform`). Do **not** cherry-pick it, merge it, or copy its code (`STYLE_PROP`, `CompactStylePropBatch`, etc.). Implement fresh on the current branch using `NATIVE_STYLE_PROP_INTM` and existing codegen outputs.
 
+Editing rules: [plan-conventions](rules/plan-conventions).
+
 ---
 
 ## Goals (two tracks, same folder)

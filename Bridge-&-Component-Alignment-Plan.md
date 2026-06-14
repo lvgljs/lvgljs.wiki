@@ -6,7 +6,7 @@ Audit of `src/render/react/core/bridge.ts` against TypeScript React wrappers and
 
 **Scope:** all 21 native components declared in `Registry`; 19 are registered in `component.cpp` and built via `CMakeLists.txt`.
 
-Editing rules: [Home - Plan conventions](Home#plan-conventions) (no Changes section; no ghost references to removed items).
+Editing rules: [plan-conventions](rules/plan-conventions).
 
 ## Phases
 

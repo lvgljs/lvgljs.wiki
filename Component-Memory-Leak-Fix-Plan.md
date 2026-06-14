@@ -6,7 +6,7 @@ Fix native binding and reconciler leaks when React host components unmount (Mask
 
 **Trigger:** runtime probe `test/runtime/calendar-leak` fails on iteration 1 with `comp_map 3, expected 1` after one widgets-style Mask + Calendar toggle.
 
-Editing rules: [Home - Plan conventions](Home#plan-conventions).
+Editing rules: [plan-conventions](rules/plan-conventions).
 
 Related: [Bridge & Component Alignment Plan](Bridge-&-Component-Alignment-Plan) ([Mask reconciler and prop safety](Bridge-&-Component-Alignment-Plan#mask-reconciler-and-prop-safety) overlaps reconciler work here).
 

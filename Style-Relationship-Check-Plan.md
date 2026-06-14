@@ -6,7 +6,7 @@ See [Retired artifacts](#retired-artifacts) for paths that must **not** be recre
 
 **Prerequisite:** [Baseline compare](#baseline-compare) (`rel-trans-compare`) - [transition_lvgl_compare.json](transition_lvgl_compare.json) is the canonical `trans_key` <-> `lv_symbol` catalog (84/84 matched at `source.lvgl_ref`). The [Cpp keys to LVGL symbols](#cpp-keys-to-lvgl-symbols) audit does not read it.
 
-Editing rules: [Home - Plan conventions](Home#plan-conventions) (no phase numbers in prose; no Changes section).
+Editing rules: [plan-conventions](rules/plan-conventions).
 
 After every edit under `doc/wiki/`:
 

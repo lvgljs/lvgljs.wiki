@@ -27,7 +27,7 @@ Migrate Chart native bindings from LVGL 8.2 to 9.5, following upstream patterns 
 
 **Baseline (main repo):** `chart-js-prep` (`comp.ts`) work was **reverted**. Current tree is pre-`chart-js-prep` `comp.ts` only. Known bugs below still apply until `chart-js-prep` lands.
 
-Editing rules: [Home - Plan conventions](Home#plan-conventions).
+Editing rules: [plan-conventions](rules/plan-conventions).
 
 ## Phases
 
@@ -42,7 +42,7 @@ Editing rules: [Home - Plan conventions](Home#plan-conventions).
 | 7 | `chart-js-prep` | [Minimal comp.ts fixes](#minimal-comp-ts-fixes) | Runtime guards + style diff bugs only; **late**; **no** `chartAxis.ts` | Not started |
 | 8 | `chart-bridge-verify` | [Bridge layer and verification](#bridge-layer-and-verification) | Docs; smoke `test/chart/*` | Not started |
 
-Use **phase ID** (`chart-api-rename`, etc.) in dependencies, exit checks, and agent rules. The `#` column is display order only (see [Plan conventions](Home#plan-conventions)).
+Use **phase ID** (`chart-api-rename`, etc.) in dependencies, exit checks, and agent rules. The `#` column is display order only (see [plan-conventions](rules/plan-conventions)).
 
 - [Core rule](#core-rule)
 - [Known bugs to fix during migration](#known-bugs-to-fix-during-migration)

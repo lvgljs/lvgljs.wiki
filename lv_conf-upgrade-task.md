@@ -2,6 +2,8 @@
 
 Update `deps/lv_conf_sim.h` and `deps/lv_conf_device.h` for LVGL v9.5.0 (`deps/lvgl/lv_conf_template.h`).
 
+Editing rules: [plan-conventions](rules/plan-conventions).
+
 Old upstream template: `deps/lvgl` @ tag **v8.2.0**
 
 ```bash

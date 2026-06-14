@@ -1,6 +1,8 @@
 # Style Refactor - Migration Checklist
 
-Phases are additive until [Batch-only native API](#batch-only-native-api). See [Style System Refactor](Style-System-Refactor) for design detail. Editing rules: [Home - Plan conventions](Home#plan-conventions) (no Changes section; no ghost references to removed items).
+Phases are additive until [Batch-only native API](#batch-only-native-api). See [Style System Refactor](Style-System-Refactor) for design detail.
+
+Editing rules: [plan-conventions](rules/plan-conventions).
 
 ## Phases
 

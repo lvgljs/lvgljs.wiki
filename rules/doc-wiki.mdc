@@ -8,7 +8,7 @@ alwaysApply: true
 
 **Where:** `doc/wiki/<Title-Case-With-Hyphens>.md` for plans and migration guides. Agent runbooks: `doc/wiki/rules/*.mdc` (symlinked from `.cursor/rules/`). Not under `doc/dev/`, `doc/plans/`, or duplicated elsewhere.
 
-**New plan:** Add a **Plans** (or **TODO**) row in [Home.md](../Home.md). Body format and phase rules: [Plan conventions](../Home.md#plan-conventions) (Phases table, no "Step N", no phase numbers in prose, no changelog section).
+**New plan:** Add a **Plans** (or **TODO**) row in [Home.md](../Home.md). Include [New plan boilerplate](plan-conventions#new-plan-boilerplate): `Editing rules: [plan-conventions](rules/plan-conventions).` on its own line before the first `##` section. **Before any create/edit:** read [plan-conventions](plan-conventions) and complete its checklist and self-check before commit.
 
 **Links:** Sibling pages omit `.md` - `[Style System Refactor](Style-System-Refactor)`. In-page: `[Title](#title-slug)`.
 

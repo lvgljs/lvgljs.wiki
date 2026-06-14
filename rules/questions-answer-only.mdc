@@ -1,0 +1,27 @@
+---
+description: When the user asks a question, answer only бк do not edit, commit, or run builds unless they ask for work.
+alwaysApply: true
+---
+
+# Questions: answer only
+
+When the user message is a **question** (why, what, how, is this correct, explain, review opinion only), **reply in text only**. Do not implement, edit files, commit, push, or run verification builds unless they explicitly ask for that work in the same message.
+
+## Question vs work request
+
+| User intent | Agent behavior |
+|-------------|----------------|
+| "Why бн?", "What is бн?", "Is this correct?", "Explain бн" | Answer only. No file edits, no commits, no `ninja`/`yarn` unless needed to **read** facts for the answer. |
+| "Fix бн", "Implement бн", "Commit бн", "Do бн" | Do the work. |
+| Question + explicit ask ("Why X? **And fix it.**") | Answer briefly, then do the requested fix. |
+| Ambiguous ("Why isn't this working?") | Treat as question first: explain and diagnose. Ask before changing code unless they clearly want a fix. |
+
+## Examples
+
+- **Question:** "Why was the plan rule not respected?" б· Explain the gap. Do **not** rewrite the plan or commit unless they ask.
+- **Work:** "Fix the plan to follow conventions and commit." б· Edit, normalize, commit.
+- **Question:** "Review the plan again." б· Review in prose. Do **not** edit the plan unless they say to fix findings.
+
+## Default
+
+When unsure, **answer first**. Offer to implement only in one short line at the end, or wait for a follow-up бк do not start work proactively.

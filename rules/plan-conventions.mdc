@@ -1,0 +1,135 @@
+---
+description: Single source for doc/wiki plan format - phase table, headings, links, retire, normalize, agent checklist
+globs: doc/wiki/**/*.md
+alwaysApply: true
+---
+
+# Plan conventions
+
+Single source for plan pages under `doc/wiki/`. When you **create**, **edit**, **review-fix**, or **refactor** a plan (including phase tables, execution order, cross-links, Home row text):
+
+1. Read this rule end to end. Do not rely on memory or prior plans alone.
+2. Follow [doc-wiki](doc-wiki) for Home registration, publish, and wiki clone workflow.
+3. Complete the [Agent checklist](#agent-checklist) before commit. If the user asked a question only, answer in prose - do not edit the plan ([questions-answer-only](questions-answer-only)).
+
+## New plan boilerplate
+
+Every **new** plan page must include this line on its **own paragraph**, after the title and intro (goal/scope) and **before** the first `##` section (typically `## Phases`):
+
+```markdown
+Editing rules: [plan-conventions](rules/plan-conventions).
+```
+
+Copy verbatim - no extra parentheticals (conventions live in this rule). When creating a plan, paste the line as part of the initial file content together with the Home **Plans** row ([doc-wiki](doc-wiki)).
+
+**Scaffold:**
+
+```markdown
+# My Feature Plan
+
+One-line scope summary.
+
+**Goal:** ...
+
+Editing rules: [plan-conventions](rules/plan-conventions).
+
+## Phases
+
+| # | ID | Title | Focus |
+...
+```
+
+## Phase IDs and titles
+
+Each plan has a numbered **Phases** table at the top (`#` = display order).
+
+| Column | Role |
+|--------|------|
+| **ID** | Stable slug (e.g. `style-batch-only`); plain text in the table; never changes when reordered |
+| **Title** | Readable name; section heading and link text |
+| **Focus** | One-line scope summary |
+
+- Section heading: `## Title` (plain markdown; no `{#id}` suffix).
+- Phase table **Title** column: link with `[Title](#title-slug)`.
+- Cross-page: `[Page Title](Page-File-Name#section-slug)`.
+
+Renumber `#` rows when order changes; IDs stay fixed for checklists. Renaming a title requires updating link anchors on that page and any sibling pages that link to the section.
+
+**Tradeoff:** if you rename a phase **Title**, update every `[Title](#...)` link to match the new slug. The **ID** column stays stable for checklists and codegen; it is not used as the markdown anchor.
+
+## Rules
+
+- **Location.** All plans live under **`doc/wiki/`** only (see [doc-wiki](doc-wiki)). Do not add plan pages under `doc/dev/` or elsewhere; register each plan in the **Plans** table on [Home.md](../Home.md) with a sibling-page link (see [Wiki links (plans)](#wiki-links-plans)).
+- **Retiring a plan.** Delete the `.md` file and strip its **Plans** row plus every cross-link. **Never** `git checkout HEAD --` or recreate the file because links broke - see [no-auto-recover-deletions](no-auto-recover-deletions).
+- **No Changes section.** Do not add a "Changes", changelog, or edit-history section to plan pages. Completed work is recorded in git history and phase status (`Done`, checkboxes). Keep plans forward-looking only.
+- **No ghost references.** When you remove a phase, task, script, or section from a plan, delete every remaining mention (phase table rows, execution-order bullets, cross-links, `Partial` / `done` callouts, strikethrough notes). Git history is enough.
+- **Phase not Step.** Use the **Phases** table with **ID** / **Title** for all work breakdown. Do **not** label sections or prose as "Step 1", "Step 2", or "Implementation steps".
+- **No phase numbers in prose.** Do **not** write "Phase 0", "Phase 1", "this phase", "later phases", etc. in plan body text, subsection titles, or Home descriptions. Order lives in the **Phases** table `#` column only. Refer to work by **Title** link (`[Cpp keys to LVGL symbols](#cpp-keys-to-lvgl-symbols)`) or stable **ID** slug (`` `rel-cpp-trans` ``).
+- **Phase headings.** Each phase section is `## Title` (human title, not the ID slug). Link phases as `[Title](#title-slug)` in the table Title column and inline on the same page. The **ID** column holds the stable slug for checklists only.
+- **Normalize after edits.** After any change to a plan page under `doc/wiki/`, run `python scripts/normalize_markdown.py --root doc/wiki` from the repo root (or `yarn gen:all`, which includes the same check). Use `--check` in CI to fail when normalization is needed.
+
+PR numbers, "open a PR", or "PR 3" are **not** plan structure - land order is phase table `#` and commits; do not reintroduce PR-centric wording unless the user explicitly asks.
+
+## Wiki links (plans)
+
+| Kind | Syntax | Example |
+|------|--------|---------|
+| Same page (phase / section) | `[Title](#title-slug)` | `[Transition vs LVGL enum](#transition-vs-lvgl-enum)` |
+| Sibling wiki page | `[Page Title](Page-File-Name)` | `[Style System Refactor](Style-System-Refactor)` |
+| Sibling page + section | `[Label](Page-Name#section-slug)` | `[Native pipe migration](Style-System-Refactor#native-pipe-migration)` |
+| Cursor / wiki rule | `[rule-name](rules/rule-file)` | `[doc-wiki](rules/doc-wiki)` |
+
+**Do:** omit `.md` on wiki page links; derive `#section-slug` from heading text (lowercase, spaces to `-`, drop punctuation); register new plans in the **Plans** table on [Home.md](../Home.md).
+
+**Do not:** link plan pages under `doc/dev/` or paths outside `doc/wiki/`; use raw `.md` paths in cross-page links unless linking to the main repo (e.g. `src/...` in code tables).
+
+VS Code and GitHub derive heading anchors from the heading text. Preview with `Ctrl+Shift+V` (or `Ctrl+K V` to the side). Install [Markdown All in One](https://marketplace.visualstudio.com/items?itemName=yzhang.markdown-all-in-one) for editing shortcuts and TOC.
+
+## Agent checklist
+
+Complete before commit.
+
+### Required structure
+
+| Item | Rule |
+|------|------|
+| Location | `doc/wiki/<Title-Case-With-Hyphens>.md` only; register in **Plans** table on [Home.md](../Home.md) |
+| Phases table | Top of plan: `#` (order), **ID** (stable slug), **Title** (linked), **Focus** |
+| Phase sections | `## Title` - human title only, not the ID slug |
+| Title column links | `[Title](#title-slug)` matching the `## Title` heading |
+| In-page references | `[Title](#title-slug)` or `` `phase-id` `` for stable ID in prose |
+| Editing rules line | Own paragraph: `Editing rules: [plan-conventions](rules/plan-conventions).` before first `##` ([New plan boilerplate](#new-plan-boilerplate)) |
+| After save | `python scripts/normalize_markdown.py --root doc/wiki` from repo root |
+
+### Forbidden (fix before done)
+
+- **Phase numbers in prose** - no "Phase 0", "Phase 1", "this phase", "later phases", "next phase" as ordinal labels.
+- **Step labels** - no "Step 1", "Step 2", "Implementation steps".
+- **ID as section heading** - no `## chart-api-rename` or `## \`chart-api-rename\``.
+- **Bold ID openers** - no `**chart-api-rename.**` as subsection titles.
+- **Changelog sections** - no "Changes", edit history, or version notes on the plan page.
+- **Ghost references** - no rows, bullets, or links to removed phases, scripts, or tasks.
+
+### Pre-finish self-check
+
+Run from repo root after editing `doc/wiki/**/*.md`:
+
+```powershell
+rg -n "^Editing rules: \[plan-conventions\]\(rules/plan-conventions\)\.$" doc/wiki/<Plan-File>.md
+rg -n "Phase [0-9]|Step [0-9]|this phase|later phase|next phase" doc/wiki/<Plan-File>.md
+rg -n "^## \`?[a-z0-9-]+\`?$" doc/wiki/<Plan-File>.md
+rg -n "^\*\*[a-z0-9-]+\.\*\*" doc/wiki/<Plan-File>.md
+rg -n "^## Changes|^## Changelog" doc/wiki/<Plan-File>.md
+```
+
+Every phase `## Title` in the file must appear in the Phases table **Title** column (linked). Every table **Title** must have a matching `## Title` section.
+
+### When refactoring plans
+
+- Renumber `#` only; **never** rename **ID** slugs unless the user asks.
+- Renaming a **Title** updates every `[Title](#...)` on that page and sibling cross-links.
+- Bulk ID refactors still obey heading and prose rules above.
+
+### Default
+
+If unsure whether an edit matches conventions, **stop**, cite the conflicting rule above, and fix the draft before commit. Do not commit or push wiki plan edits that fail this checklist unless the user explicitly overrides a specific convention.
