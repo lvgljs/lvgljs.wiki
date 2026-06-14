@@ -555,13 +555,19 @@ If chart-scale zoom semantics change: run `yarn run test:unit` (includes `trans.
 
 ## Suggested PR split
 
-| PR | Phases | Delivers |
-|----|--------|----------|
-| A0 | [Compile and rename](#compile-and-rename) only | Minimal compile fix; **green `ninja`**; chart runtime still broken |
-| JS | [JS-side prep](#js-side-prep) (after A0) | `chartAxis.ts`, `comp.ts` internal fixes, unit tests; same user + bridge API; `yarn run typecheck` green |
-| A | JS + [Wrapper, style routing, and events](#wrapper-style-routing-and-events) + [Series data writes](#series-data-writes) | Working zoom, line/bar/scatter data, press events |
-| B | [Scale widgets for ticks and labels](#scale-widgets-for-ticks-and-labels) | Axis ticks and labels (`test/chart/2`, `test/chart/5`); overlay alignment check for test 3 |
-| C | [Bridge layer and verification](#bridge-layer-and-verification) | Docs, full smoke pass, `trans.spec.ts` if needed |
+Land **in order** (each PR builds on the previous). Suggested titles work as branch names or GitHub PR subjects.
+
+| Order | Suggested PR title | Plan phases | Repo scope | Delivers |
+|-------|-------------------|-------------|------------|----------|
+| 1 | `chart: native compile (LVGL 9 rename)` | 1 - `chart-api-rename` | native (`chart.cpp`, `style.cpp` stubs) | Green `ninja`; chart runtime still broken |
+| 2 | `chart: JS adapter prep` | 2 - `chart-js-prep` | `src/render/react/components/Chart` | `chartAxis.ts`, `comp.ts` fixes, unit tests; `yarn run typecheck` green |
+| 3 | `chart: wrapper, zoom, and series data` | 3 + 4 - `chart-wrapper-layout`, `chart-series-data` | native (`chart`, `click`, `select`, `style`) | Flex wrapper, scroll zoom, press events, line/bar/scatter data |
+| 4 | `chart: lv_scale axis ticks and labels` | 5 - `chart-scale-axes` | native (`chart.cpp` scales) | Axis ticks and labels; `test/chart/2`, `test/chart/5` |
+| 5 | `chart: smoke tests and docs` | 6 - `chart-bridge-verify` | docs + smoke | Full `test/chart/*` pass; optional `Chart.md`, `trans.spec.ts` |
+
+**Dependencies:** PR 2 after PR 1 (green `ninja`). PR 3 after PR 2 (JS axis normalization ready). PR 4-5 sequential on native chart behavior.
+
+**Wiki:** plan edits in `doc/wiki/` are separate commits from the main repo PRs above.
 
 ---
 
