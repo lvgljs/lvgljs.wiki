@@ -6,7 +6,7 @@ Cursor rules: [`rules/`](rules/) (symlinked from `.cursor/rules/`; gitignored in
 |------|-------|
 | [plan-conventions](rules/plan-conventions) | **Mandatory** checklist when creating/editing plan pages |
 | [doc-wiki](rules/doc-wiki) | Plan location, format, links, normalize |
-| [questions-answer-only](rules/questions-answer-only) | Questions -> answer only, no edits unless asked |
+| [questions-answer-only](rules/questions-answer-only) | Questions (incl. where/why/review) -> answer only, no edits unless asked |
 | [no-auto-recover-deletions](rules/no-auto-recover-deletions) | Never restore deleted files without asking |
 | [build-and-test](rules/build-and-test) | Codegen, verify, bundle, native build |
 | [commit-with-detailed-message](rules/commit-with-detailed-message) | Commits when user asks |

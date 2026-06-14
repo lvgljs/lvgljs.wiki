@@ -1,27 +1,40 @@
 ---
-description: When the user asks a question, answer only бк do not edit, commit, or run builds unless they ask for work.
+description: When the user asks a question, answer only - do not edit, commit, or run builds unless they ask for work.
 alwaysApply: true
 ---
 
 # Questions: answer only
 
-When the user message is a **question** (why, what, how, is this correct, explain, review opinion only), **reply in text only**. Do not implement, edit files, commit, push, or run verification builds unless they explicitly ask for that work in the same message.
+When the user message is a **question**, **reply in text only** (conclusion, location, explanation). Do not implement, edit files, commit, push, or run verification builds unless they explicitly ask for that work in the same message.
+
+**Question signals include:** why, what, how, where, when, which, is this correct, explain, review (opinion only), locate, point me to, where is, where are.
 
 ## Question vs work request
 
 | User intent | Agent behavior |
 |-------------|----------------|
-| "Why бн?", "What is бн?", "Is this correct?", "Explain бн" | Answer only. No file edits, no commits, no `ninja`/`yarn` unless needed to **read** facts for the answer. |
-| "Fix бн", "Implement бн", "Commit бн", "Do бн" | Do the work. |
-| Question + explicit ask ("Why X? **And fix it.**") | Answer briefly, then do the requested fix. |
-| Ambiguous ("Why isn't this working?") | Treat as question first: explain and diagnose. Ask before changing code unless they clearly want a fix. |
+| "Why ...?", "What is ...?", "Where is/are ...?", "How ...?", "Is this correct?", "Explain ...", "Review ..." | **Answer only** - conclusion in prose. Read files if needed to answer. **No edits, no commits**, no `ninja`/`yarn` for verification. |
+| "Fix ...", "Implement ...", "Commit ...", "Apply ...", "Do ..." | Do the work. |
+| Question + explicit ask ("Why X? **And fix it.**") | Answer briefly, then do the requested fix only. |
+| Mixed message ("Fix the nits. Where are the risks documented?") | **Split intent:** answer the **where/what/why** in prose; do **not** edit unless the fix/implement part is an explicit imperative you were asked to run now. If unclear whether "Fixes ..." is a heading reference vs "Fix ...", ask. |
+| Ambiguous ("Why isn't this working?") | Treat as question first: explain and diagnose. Ask before changing code. |
+
+## Where-is questions
+
+"Where is ...?" / "Where are ...?" asks for **location or pointer in existing docs/code** - not a request to create, move, or rewrite content.
+
+- **Do:** cite path, section heading, or link; one-line conclusion first.
+- **Do not:** add new sections, indexes, or files to "answer" the question unless the user explicitly asks to add documentation.
+
+Example: "Where are residual risks documented?" -> list existing sections and links in the reply. Do **not** add a new "Residual risks" index to the plan unless they say to fix or add it.
 
 ## Examples
 
-- **Question:** "Why was the plan rule not respected?" б· Explain the gap. Do **not** rewrite the plan or commit unless they ask.
-- **Work:** "Fix the plan to follow conventions and commit." б· Edit, normalize, commit.
-- **Question:** "Review the plan again." б· Review in prose. Do **not** edit the plan unless they say to fix findings.
+- **Question:** "Why was the plan rule not respected?" -> Explain the gap. Do not rewrite the plan or commit.
+- **Question:** "Where are residual implementation risks documented?" -> Point to existing headings/subsections in prose. Do not edit the plan.
+- **Question:** "Review the plan again." -> Review in prose. Do not edit unless they say to fix findings.
+- **Work:** "Fix the plan to follow conventions and commit." -> Edit, normalize, commit.
 
 ## Default
 
-When unsure, **answer first**. Offer to implement only in one short line at the end, or wait for a follow-up бк do not start work proactively.
+When unsure, **answer first** with a conclusion. Offer to implement in one short line at the end, or wait for a follow-up - do not start work proactively.
