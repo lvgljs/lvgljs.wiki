@@ -23,7 +23,7 @@ Migrate Chart native bindings from LVGL 8.2 to 9.5, following upstream patterns 
 
 **Scope:** native chart stack plus dependent consumers listed in [Affected files](#affected-files). Related but separate: [Upgrade lv_conf*.h task](lv_conf-upgrade-task) (already enables `LV_USE_CHART` and `LV_USE_SCALE`). Cross-plan TS fixes: [Bridge & Component Alignment Plan - Chart runtime fixes](Bridge-&-Component-Alignment-Plan#chart-runtime-fixes).
 
-**Strategy:** follow [Core rule](#core-rule) - smallest reviewable diffs on TS and C++ per phase. Land native compile fix first, then **style target plumbing** (behavior-neutral, LVGL 8.2-safe), then a **small** `comp.ts` patch. Axis tick logic stays **native** in phase 6.
+**Strategy:** follow [Core rule](#core-rule) - smallest reviewable diffs on TS and C++ per phase. Land native compile fix first, then **style target plumbing** (behavior-neutral, LVGL 8.2-safe), then a **small** `comp.ts` patch. Axis tick logic stays **native** in phase 7.
 
 **Baseline (main repo):** phase 3 (`comp.ts`) work was **reverted**. Current tree is pre-phase-3 `comp.ts` only. Known bugs below still apply until phase 3 lands.
 
@@ -36,10 +36,11 @@ Editing rules: [Home - Plan conventions](Home#plan-conventions).
 | 1 | `chart-api-rename` | [Compile and rename](#compile-and-rename) | Minimal mechanical compile fix; **green `ninja`**; runtime may be wrong | Not started |
 | 2 | `chart-style-target` | [Style target plumbing](#style-target-plumbing) | `BasicComponent::styleTarget` only; **LVGL 8.2-compatible**; zero behavior change | Not started |
 | 3 | `chart-js-prep` | [Minimal comp.ts fixes](#minimal-comp-ts-fixes) | Runtime guards + style diff bugs only; **no** `chartAxis.ts` | Not started |
-| 4 | `chart-wrapper-layout` | [Wrapper, style routing, and events](#wrapper-style-routing-and-events) | Flex wrapper + `chart_obj`; `Chart::styleTarget` override; events; zoom | Not started |
-| 5 | `chart-series-data` | [Series data writes](#series-data-writes) | Correct series API usage + refresh + bounds | Not started |
-| 6 | `chart-scale-axes` | [Scale widgets for ticks and labels](#scale-widgets-for-ticks-and-labels) | Category vs numeric scale paths; `lv_scale` | Not started |
-| 7 | `chart-bridge-verify` | [Bridge layer and verification](#bridge-layer-and-verification) | Docs; smoke `test/chart/*` | Not started |
+| 4 | `chart-wrapper-layout` | [Wrapper and style routing](#wrapper-and-style-routing) | Flex wrapper + `chart_obj`; `Chart::styleTarget` override | Not started |
+| 5 | `chart-wrapper-events` | [Zoom and event consumers](#zoom-and-event-consumers) | Scroll zoom; `click.cpp` / `select.cpp` on `chart_obj` | Not started |
+| 6 | `chart-series-data` | [Series data writes](#series-data-writes) | Correct series API usage + refresh + bounds | Not started |
+| 7 | `chart-scale-axes` | [Scale widgets for ticks and labels](#scale-widgets-for-ticks-and-labels) | Category vs numeric scale paths; `lv_scale` (PR 8-9: sub-steps 7a/7b) | Not started |
+| 8 | `chart-bridge-verify` | [Bridge layer and verification](#bridge-layer-and-verification) | Docs; smoke `test/chart/*` | Not started |
 
 - [Core rule](#core-rule)
 - [Pre-coding decisions](#pre-coding-decisions)
@@ -47,7 +48,8 @@ Editing rules: [Home - Plan conventions](Home#plan-conventions).
 - [Compile and rename](#compile-and-rename)
 - [Style target plumbing](#style-target-plumbing)
 - [Minimal comp.ts fixes](#minimal-comp-ts-fixes)
-- [Wrapper, style routing, and events](#wrapper-style-routing-and-events)
+- [Wrapper and style routing](#wrapper-and-style-routing)
+- [Zoom and event consumers](#zoom-and-event-consumers)
 - [Series data writes](#series-data-writes)
 - [Scale widgets for ticks and labels](#scale-widgets-for-ticks-and-labels)
 - [Bridge layer and verification](#bridge-layer-and-verification)
@@ -60,15 +62,15 @@ Editing rules: [Home - Plan conventions](Home#plan-conventions).
 
 | File | Why |
 |------|-----|
-| `src/render/native/components/chart/chart.hpp` | Phase 4: `chart_obj`, `styleTarget()` override; phase 6: scales, label pointer storage, `#include widgets/scale/lv_scale.h` |
-| `src/render/native/components/chart/chart.cpp` | Phase 4: wrapper + **`Chart::styleTarget()` override**; core LVGL 9 migration |
+| `src/render/native/components/chart/chart.hpp` | Phase 4: `chart_obj`, `styleTarget()` override; phase 7: scales, label pointer storage, `#include widgets/scale/lv_scale.h` |
+| `src/render/native/components/chart/chart.cpp` | Phase 4: wrapper + **`Chart::styleTarget()` override**; phase 6+: series/scale |
 | `src/render/native/core/basic/comp.hpp` | Phase 2: virtual `styleTarget(int32_t type)` defaulting to `instance` |
 | `src/render/native/core/basic/comp.cpp` | Phase 2: `setStyle` uses `styleTarget(type)` instead of hard-coded `instance` |
-| `src/render/native/core/event/click/click.cpp` | Phase 4: Chart APIs must use `chart_obj`, not wrapper |
-| `src/render/native/core/event/select/select.cpp` | Phase 4: same as click |
-| `src/render/native/core/style/style.cpp` | Phase 1: no-op `CompSetChartScaleX/Y` stubs; phase 4: scroll-width zoom |
+| `src/render/native/core/event/click/click.cpp` | Phase 5: Chart APIs must use `chart_obj`, not wrapper |
+| `src/render/native/core/event/select/select.cpp` | Phase 5: same as click |
+| `src/render/native/core/style/style.cpp` | Phase 1: no-op `CompSetChartScaleX/Y` stubs; phase 5: scroll-width zoom |
 | `src/render/react/components/Chart/comp.ts` | Phase 3: style diff bugs, `topAxisData` / `bottomAxisData` no-op guards only |
-| `src/render/react/core/style/pipe/trans.spec.ts` | Update if chart-scale handler semantics change (after native scroll zoom) |
+| `src/render/react/core/style/pipe/trans.spec.ts` | Run in phase 8 smoke; edit only if chart-scale handler output changes (unlikely) |
 | `src/render/native/components/chart/chart_wrap.cpp` | **Frozen** bridge surface; keep top/bottom data bindings commented |
 | `doc/component/Chart.md` | Optional doc update for Scale-based ticks |
 
@@ -102,9 +104,9 @@ LVGL 9.5 adds `LV_CHART_TYPE_CURVE` and `LV_CHART_TYPE_STACKED` (constants in `l
 
 | Issue | Location | Fix |
 |-------|----------|-----|
-| `setPointNum` casts to `uint16_t` | `chart.cpp` ~141 | Phase 5: use `uint32_t` per LVGL 9 |
-| Theme color on right axis uses PRIMARY_Y | `chart.cpp` ~106 | Phase 5: use `LV_CHART_AXIS_SECONDARY_Y` |
-| `setScatterData` clears `left_axis` | `chart.cpp` ~197 | Phase 5: separate `scatter_series` vector (see [Pre-coding decisions](#pre-coding-decisions)) |
+| `setPointNum` casts to `uint16_t` | `chart.cpp` ~141 | Phase 6: use `uint32_t` per LVGL 9 |
+| Theme color on right axis uses PRIMARY_Y | `chart.cpp` ~106 | Phase 6: use `LV_CHART_AXIS_SECONDARY_Y` |
+| `setScatterData` clears `left_axis` | `chart.cpp` ~197 | Phase 6: separate `scatter_series` vector (see [Pre-coding decisions](#pre-coding-decisions)) |
 | `indicatorStyle` wrong `oldProps` | `comp.ts` ~74 | Phase 3: use `oldProps.indicatorStyle` |
 | `itemStyle` wrong `oldProps` | `comp.ts` ~83 | Phase 3: use `oldProps.itemStyle` |
 | `bottomAxisData` / `topAxisData` TS calls missing native | `comp.ts` | Phase 3: guard setters (no-op); aligns with Bridge plan Option B |
@@ -113,7 +115,7 @@ LVGL 9.5 adds `LV_CHART_TYPE_CURVE` and `LV_CHART_TYPE_STACKED` (constants in `l
 
 ## Pre-coding decisions
 
-**Agent rule:** before starting phases **4-7**, read the deferred table below. If the upcoming phase touches a deferred item, **ask the user** for a choice; do not assume or pick silently. Phases 2-3 have no deferred rows; do **not** reintroduce the reverted `chartAxis.ts` / `CHART_PROP_ORDER` approach without explicit user approval.
+**Agent rule:** before starting phases **4-8**, read the deferred table below. If the upcoming phase touches a deferred item, **ask the user** for a choice; do not assume or pick silently. Phases 2-3 have no deferred rows; do **not** reintroduce the reverted `chartAxis.ts` / `CHART_PROP_ORDER` approach without explicit user approval.
 
 ### Resolved (locked in)
 
@@ -121,24 +123,23 @@ LVGL 9.5 adds `LV_CHART_TYPE_CURVE` and `LV_CHART_TYPE_STACKED` (constants in `l
 |-------|--------|-------|
 | User + bridge API | Frozen - no prop or `chart_wrap.cpp` method changes | All |
 | `topAxisData` / `bottomAxisData` | Option B - accept props, no-op in `comp.ts`, native stays commented | 3 (JS) |
-| Chart zoom | Scroll on wrapper + wider `chart_obj` (not generic wrapper transform) | 4 |
+| Chart zoom | Scroll on wrapper + wider `chart_obj` (not generic wrapper transform) | 5 |
 | Style target plumbing | Virtual **`BasicComponent::styleTarget(type)`** in `comp.hpp/cpp` only; default returns `instance` - **no Chart changes**; safe on LVGL 8.2 | 2 |
 | Chart style routing | **`Chart::styleTarget` override** only (after wrapper); `chart_wrap.cpp` unchanged | 4 |
 | Press / hit-testing layout | Click flags on `chart_obj`, bubble to wrapper | 4 |
-| Scatter vs line series storage | **Separate `scatter_series` vector** in native; `setScatterData` must not reuse `left_axis` | 5 |
-| Category vs numeric axis ticks | **Native** in phase 6 from stored `*AxisLabels` / ranges; no `chartAxis.ts` | 6 |
-| `chart_obj` from event code | **Prefer (B)** `Chart*` cast in `click.cpp` / `select.cpp` only - avoids `comp.hpp` churn | 4 |
+| `chart_obj` from event code | **`Chart*` cast in `click.cpp` / `select.cpp`** (not `comp.hpp` virtual) | 5 |
+| Scatter vs line series storage | **Separate `scatter_series` vector** in native; `setScatterData` must not reuse `left_axis` | 6 |
+| Category vs numeric axis ticks | **Native** in phase 7 from stored `*AxisLabels` / ranges; no `chartAxis.ts` | 7 |
 | Phase 1 exit | Green `ninja`; runtime may be wrong | 1 |
 
 ### Deferred (ask user before the listed phase)
 
 | Topic | Options (summary) | Ask before phase |
 |-------|-------------------|------------------|
-| `chart_obj` from event code | (A) virtual `getChartTarget()` on `BasicComponent`; **(B) `Chart*` cast in click/select only (default for minimal diff)** | 4 `chart-wrapper-layout` |
-| Pressed-point event timing | (A) verify `onPressed` first; (B) add `LV_EVENT_VALUE_CHANGED` listener up front | 4 |
-| Overlay coords (`test/chart/3`) | (A) fix demo math; (B) enrich event payload; (C) defer until smoke fails | 6 `chart-scale-axes` or 7 verify |
-| Top axis scale | (A) defer (no top scale widget); (B) implement like other axes | 6 |
-| Wrapper sizing vs LVGL 8.2 | (A) accept shrink plot inside fixed width/height; (B) auto-grow wrapper to match old outer size | 4 or 6 (when touching layout/docs) |
+| Pressed-point event timing | (A) verify `onPressed` first; (B) add `LV_EVENT_VALUE_CHANGED` listener up front | 5 |
+| Overlay coords (`test/chart/3`) | (A) fix demo math; (B) enrich event payload; (C) defer until smoke fails | 7 or 8 verify |
+| Top axis scale | (A) defer (no top scale widget); (B) implement like other axes | 7 |
+| Wrapper sizing vs LVGL 8.2 | (A) accept shrink plot inside fixed width/height; (B) auto-grow wrapper to match old outer size | 4 or 7 (when touching layout/docs) |
 
 Non-migration enhancements belong in [Future work](#future-work), not this table.
 
@@ -197,7 +198,7 @@ chart.cpp                   C++ Chart::* implementation (MIGRATION TARGET)
 
 | Item | Deferred to |
 |------|-------------|
-| `Chart::styleTarget` override | [Wrapper, style routing, and events](#wrapper-style-routing-and-events) (needs `chart_obj`) |
+| `Chart::styleTarget` override | [Wrapper and style routing](#wrapper-and-style-routing) (needs `chart_obj`) |
 | Wrapper / `chart_obj` | Same |
 | TS / bridge changes | None |
 
@@ -209,7 +210,7 @@ chart.cpp                   C++ Chart::* implementation (MIGRATION TARGET)
 
 **After** phase 1 (and optionally after [Style target plumbing](#style-target-plumbing)). Phase 1 must already produce a **green `ninja`**. This phase is intentionally **small** - prior work that added `chartAxis.ts`, `CHART_PROP_ORDER`, and unit specs was reverted and is **out of scope** unless the user reopens it.
 
-**Principle:** fix only runtime-throw and style-diff bugs in `comp.ts`. Pass axis props through unchanged; category vs numeric tick logic lands in native phase 6 ([Scale widgets for ticks and labels](#scale-widgets-for-ticks-and-labels)).
+**Principle:** fix only runtime-throw and style-diff bugs in `comp.ts`. Pass axis props through unchanged; category vs numeric tick logic lands in native phase 7 ([Scale widgets for ticks and labels](#scale-widgets-for-ticks-and-labels)).
 
 ### In scope (`comp.ts` only)
 
@@ -223,11 +224,11 @@ chart.cpp                   C++ Chart::* implementation (MIGRATION TARGET)
 
 | Item | Where |
 |------|-------|
-| `chartAxis.ts` or axis normalization helpers | Reverted; native phase 6 |
+| `chartAxis.ts` or axis normalization helpers | Reverted; native phase 7 |
 | `CHART_PROP_ORDER` / prop apply reorder | Not required for compile path |
 | Scatter vs line exclusivity guards | Optional; not blocking |
 | New unit spec files | Not in this phase |
-| `trans.ts` / `trans.spec.ts` chart-scale changes | Phase 4 native scroll zoom |
+| `trans.ts` / `trans.spec.ts` chart-scale changes | Phase 5 native scroll zoom |
 
 ### Native owns (unchanged from prior plan)
 
@@ -307,17 +308,17 @@ Layout and zoom defaults: [Pre-coding decisions](#pre-coding-decisions) (resolve
 3. Replace `lv_chart_set_axis_tick(...)` bodies with **empty stubs** that silence unused parameters (e.g. `(void)major_len;`). Do not create `lv_scale` widgets yet.
 4. Replace direct `series->y_points` / `series->x_points` with the minimal LVGL 9 accessor so the TU compiles, e.g. `lv_chart_get_series_y_array(instance, ser)[j] = ...`. Skip `lv_chart_refresh`, bounds checks, and `uint32_t` cleanup - those belong in [Series data writes](#series-data-writes).
 5. Confirm `LV_USE_CHART` and `LV_USE_SCALE` remain enabled in `deps/lv_conf_sim.h` and `deps/lv_conf_device.h` (no code change expected).
-6. **`style.cpp` compile stub:** replace `lv_chart_set_zoom_x/y` in `CompSetChartScaleX` / `CompSetChartScaleY` with no-ops (silence `comp`, `x`). Keeps the style pipe and manifest unchanged; real scroll-width zoom lands in [Wrapper, style routing, and events](#wrapper-style-routing-and-events).
+6. **`style.cpp` compile stub:** replace `lv_chart_set_zoom_x/y` in `CompSetChartScaleX` / `CompSetChartScaleY` with no-ops (silence `comp`, `x`). Keeps the style pipe and manifest unchanged; real scroll-width zoom lands in [Zoom and event consumers](#zoom-and-event-consumers).
 
 ### Out of scope (defer)
 
 | Item | Deferred to |
 |------|-------------|
-| Wrapper + `chart_obj` | [Wrapper, style routing, and events](#wrapper-style-routing-and-events) |
-| Working chart zoom (`transform: scaleX/Y`) | Same (replaces phase 1 no-op stubs) |
+| Wrapper + `chart_obj` | [Wrapper and style routing](#wrapper-and-style-routing) |
+| Working chart zoom (`transform: scaleX/Y`) | [Zoom and event consumers](#zoom-and-event-consumers) (replaces phase 1 no-op stubs) |
 | `Chart::setStyle` override / base `styleTarget` hook | [Style target plumbing](#style-target-plumbing) |
-| `Chart::styleTarget` override | [Wrapper, style routing, and events](#wrapper-style-routing-and-events) |
-| `getChartTarget()` / click / select fixes | Same |
+| `Chart::styleTarget` override | [Wrapper and style routing](#wrapper-and-style-routing) |
+| `getChartTarget()` / click / select fixes | [Zoom and event consumers](#zoom-and-event-consumers) |
 | `lv_scale` widgets and label pointers | [Scale widgets for ticks and labels](#scale-widgets-for-ticks-and-labels) |
 | Right-axis theme color bug (`PRIMARY_Y` vs `SECONDARY_Y`) | [Series data writes](#series-data-writes) |
 | Scatter `left_axis` vector conflict | [Series data writes](#series-data-writes) - **fix:** separate `scatter_series` |
@@ -343,13 +344,13 @@ ninja
 
 ---
 
-## Wrapper, style routing, and events
+## Wrapper and style routing
 
-**Before starting:** confirm deferred choices for phase 4 in [Pre-coding decisions](#pre-coding-decisions) with the user.
+**Before starting:** confirm deferred choices for phase 4 in [Pre-coding decisions](#pre-coding-decisions) with the user (wrapper sizing only).
 
 **Prerequisite:** [Style target plumbing](#style-target-plumbing) already landed (`BasicComponent::styleTarget` in `setStyle`).
 
-**Files:** `chart.hpp`, `chart.cpp`, `click.cpp`, `select.cpp`, `style.cpp`
+**Files:** `chart.hpp`, `chart.cpp`
 
 ### Wrapper and chart_obj
 
@@ -372,21 +373,34 @@ Override `styleTarget` in `chart.hpp` / `chart.cpp`:
 |-------------------------------------------|--------|
 | `LV_PART_MAIN` (component `style`, width, height, padding, background) | `instance` (wrapper) |
 | `LV_PART_ITEMS`, `LV_PART_INDICATOR`, pressed state (`onPressedStyle`) | `chart_obj` |
-| `chart-scaleX` / `chart-scaleY` CSS handlers | Not via `styleTarget` - see [Chart zoom](#chart-zoom) |
+| `chart-scaleX` / `chart-scaleY` CSS handlers | Not via `styleTarget` - see [Zoom and event consumers](#zoom-and-event-consumers) |
 
 Do **not** override full `setStyle` on Chart or add Chart branches in `comp.cpp`.
 
-Chart-scale handlers in `style.cpp` resolve `Chart*` from wrapper `user_data` and touch both wrapper (scroll) and `chart_obj` (size).
+**Exit:** empty chart renders; MAIN style on wrapper; `itemStyle` / `indicatorStyle` / `onPressedStyle` land on `chart_obj`. Scroll zoom and press/select consumers still broken until phase 5.
+
+---
+
+## Zoom and event consumers
+
+**Before starting:** confirm deferred choices for phase 5 in [Pre-coding decisions](#pre-coding-decisions) with the user (pressed-point event timing).
+
+**Prerequisite:** [Wrapper and style routing](#wrapper-and-style-routing) landed (`chart_obj`, `Chart::styleTarget` override).
+
+**Files:** `click.cpp`, `select.cpp`, `style.cpp` (and `chart.hpp` / `chart.cpp` only if `getChartObj()` helper is added)
 
 ### Chart zoom
 
 Phase 1 leaves `CompSetChartScaleX/Y` as **no-ops** so `ninja` passes. This phase replaces those stubs with LVGL 9 scrollable zoom (example 2):
 
-- In `CompSetChartScaleX/Y`: obtain `Chart*` from wrapper or `chart_obj` user data
+- In `CompSetChartScaleX/Y`: obtain `Chart*` from wrapper **`user_data`** (`lv_obj_get_user_data(instance)`)
 - Style pipe passes **256 = 1.0** scale values (`scaleX(3)` -> `768`); use `factor = value / 256.0` before sizing
-- Enable scroll on **`instance`** (wrapper) when `factor > 1`
-- Set **`chart_obj`** width/height to `lv_pct(factor * 100)` instead of removed chart zoom APIs
+- **`scaleX`:** enable horizontal scroll on **`instance`** (wrapper) when `factor > 1`; set **`chart_obj`** width to `lv_pct(factor * 100)` (height unchanged / flex-grow)
+- **`scaleY`:** enable vertical scroll on wrapper when `factor > 1`; set **`chart_obj`** height to `lv_pct(factor * 100)` (width unchanged / 100%)
+- When **`value <= 256`** (`factor <= 1.0`): reset scroll flags and restore `chart_obj` width/height to default (`lv_pct(100)` / flex-grow) so zoom-out returns to 1:1
 - `test/chart/2` uses `transform: scaleX(3)`; `test/chart/4` uses `scaleY`
+
+Chart-scale handlers in `style.cpp` resolve `Chart*` from wrapper `user_data` and touch both wrapper (scroll) and `chart_obj` (size). Do **not** route zoom through `styleTarget`.
 
 ### Event consumers
 
@@ -395,17 +409,17 @@ Update **every** `COMP_TYPE_CHART` branch in `click.cpp` and `select.cpp` (not o
 - `click.cpp`: `lv_chart_get_pressed_point`, `lv_chart_get_series_next`, `lv_chart_get_point_pos_by_id` -> chart target (`chart_obj`)
 - `select.cpp`: `lv_chart_get_pressed_point` -> chart target
 
-Expose chart target via `Chart::getChartObj()` and/or virtual `BasicComponent::getChartTarget()` used from `click.cpp` / `select.cpp` (exact approach per user choice in [Pre-coding decisions](#pre-coding-decisions)).
+Expose chart target via `Chart::getChartObj()` and **`Chart*` cast** in `click.cpp` / `select.cpp` (locked in [Pre-coding decisions](#pre-coding-decisions); no `comp.hpp` virtual).
 
-**Coordinate space (`test/chart/3`):** `lv_chart_get_point_pos_by_id` returns coords relative to `chart_obj`. Style getters on the component use wrapper origin. Overlay alignment is **deferred** ([Pre-coding decisions](#pre-coding-decisions)); do not block phase 4 exit on overlay correctness.
+**Coordinate space (`test/chart/3`):** `lv_chart_get_point_pos_by_id` returns coords relative to `chart_obj`. Style getters on the component use wrapper origin. Overlay alignment is **deferred** ([Pre-coding decisions](#pre-coding-decisions)); do not block phase 5 exit on overlay correctness.
 
-**Exit:** empty chart renders; MAIN style on wrapper; press events reach `onPressed`; scroll zoom works for `test/chart/2` / `test/chart/4` transform props (**scroll only** - month labels and axis ticks still phase 6). If CI runs `yarn run test:unit` on this PR, update `trans.spec.ts` chart-scale cases when zoom semantics change (otherwise defer to final smoke PR).
+**Exit:** press events reach `onPressed`; scroll zoom works for `test/chart/2` / `test/chart/4` transform props (**scroll only** - month labels and axis ticks still phase 7). If CI runs `yarn run test:unit` on this PR, update `trans.spec.ts` chart-scale cases when zoom semantics change (otherwise defer to final smoke PR).
 
 ---
 
 ## Series data writes
 
-**Before starting:** phase 5 has no open deferred items beyond the locked scatter fix below.
+**Before starting:** phase 6 has no open deferred items beyond the locked scatter fix below.
 
 **Files:** `chart.hpp`, `chart.cpp`
 
@@ -439,7 +453,7 @@ For scatter, prefer `lv_chart_set_series_value_by_id2()` or `lv_chart_set_series
 
 ## Scale widgets for ticks and labels
 
-**Before starting:** confirm deferred choices for phase 6 (top axis, overlay coords, wrapper sizing docs) in [Pre-coding decisions](#pre-coding-decisions) with the user.
+**Before starting:** confirm deferred choices for phase 7 (top axis, overlay coords, wrapper sizing docs) in [Pre-coding decisions](#pre-coding-decisions) with the user.
 
 **Files:** `chart.hpp`, `chart.cpp`
 
@@ -484,11 +498,21 @@ Using the numeric formula for `test/chart/2` bottom axis (`majorNum=12`, `minorN
 - Keep `std::vector<std::string>` per axis.
 - Keep member `std::vector<const char*>` (plus trailing `nullptr`) rebuilt on every label update.
 - Pointer buffers must outlive the scale until the next update or destroy.
+- When the scale widget **already exists**, call `lv_scale_set_text_src` and **`lv_obj_invalidate(scale)`** (or `lv_scale_refresh`) after rebuilding the pointer buffer so label text updates without recreating the scale.
 
 ### Map `*AxisRange` props
 
 - Chart plot ranges: `lv_chart_set_axis_range(chart_obj, ...)` on PRIMARY/SECONDARY Y (and X for scatter).
 - Scale numeric labels: `lv_scale_set_range(scale, min, max)` on left/right and scatter bottom scales; skip when custom text is supplied on that axis.
+
+### Setter order (React prop order not guaranteed)
+
+Apply updates in an order that keeps chart and scale in sync:
+
+1. **Range** on chart (`lv_chart_set_axis_range`) before numeric scale range when both change in the same tick.
+2. **Labels** (rebuild pointer buffer + `lv_scale_set_text_src`) before or with **option** updates that affect tick count on category axes.
+3. **Option** (`set*AxisOption`) last when it creates the scale or changes tick geometry; call `lv_obj_update_layout(instance)` after structural changes.
+4. If only labels change and the scale exists, skip scale recreate - refresh text only (see above).
 
 ### Cleanup
 
@@ -551,7 +575,7 @@ If chart-scale zoom semantics change: run `yarn run test:unit` (includes `trans.
 
 ## Method mapping cheat sheet
 
-End-state reference (after phases 4-6). During phases 1-3, follow phase sections; `instance` may still be the chart until the wrapper lands.
+End-state reference (after phases 4-7). During phases 1-3, follow phase sections; `instance` may still be the chart until the wrapper lands.
 
 | C++ method | 9.5 implementation |
 |------------|---------------------|
@@ -571,13 +595,13 @@ End-state reference (after phases 4-6). During phases 1-3, follow phase sections
 
 ## Risks and decisions
 
-1. **Layout complexity** - Left + bottom + right scales need row+column flex; top axis deferred until user confirms in phase 6.
+1. **Layout complexity** - Left + bottom + right scales need row+column flex; top axis deferred until user confirms in phase 7.
 2. **Backward compatibility** - User `<Chart />` props and bridge method names stay frozen. `comp.ts` may change internally; `topAxisData` / `bottomAxisData` remain accepted props with no-op adapter (Option B).
 3. **`LV_CHART_POINT_NONE`** - now `INT32_MAX`; macro checks in `click.cpp` remain correct.
 4. **Bridge plan alignment** - [Chart runtime fixes](Bridge-&-Component-Alignment-Plan#chart-runtime-fixes) Option A (enable top/bottom data) is **not** in scope; use Option B guards in TS. Option A is [Future work](#future-work).
-5. **Press event timing** - deferred; ask user in phase 4 before changing event wiring.
-6. **Overlay vs wrapper origin** - deferred; ask user in phase 6/7 if `test/chart/3` overlay misaligns after scales.
-7. **Phase gate** - agent must ask user before phases **4-7** when a deferred row in [Pre-coding decisions](#pre-coding-decisions) applies. Do not reintroduce reverted phase 3 (`chartAxis.ts`) without approval.
+5. **Press event timing** - deferred; ask user in phase 5 before changing event wiring.
+6. **Overlay vs wrapper origin** - deferred; ask user in phase 7 or 8 if `test/chart/3` overlay misaligns after scales.
+7. **Phase gate** - agent must ask user before phases **4-8** when a deferred row in [Pre-coding decisions](#pre-coding-decisions) applies. Do not reintroduce reverted phase 3 (`chartAxis.ts`) without approval.
 8. **Scope boundary** - enhancements that do not block `test/chart/*` on LVGL 9.5 belong in [Future work](#future-work), not migration phases.
 9. **PR size** - default one phase per PR ([Suggested PR split](#suggested-pr-split)); bundled PRs need explicit user OK.
 
@@ -592,15 +616,16 @@ Land **in order** (each PR builds on the previous). **Default: one plan phase pe
 | 1 | `chart: native compile (LVGL 9 rename)` | 1 - `chart-api-rename` | `chart.hpp`, `chart.cpp`, `style.cpp` stubs | Green `ninja`; runtime still broken |
 | 2 | `style: BasicComponent styleTarget hook` | 2 - `chart-style-target` | `comp.hpp`, `comp.cpp` only | Behavior-neutral; LVGL 8.2-safe plumbing |
 | 3 | `chart: minimal comp.ts runtime fixes` | 3 - `chart-js-prep` | `comp.ts` only (~10 lines) | Style diff fixes; top/bottom data no-ops |
-| 4 | `chart: wrapper, Chart styleTarget, zoom, events` | 4 - `chart-wrapper-layout` | `chart`, `click`, `select`, `style` | Wrapper + `chart_obj`; Chart override; scroll zoom |
-| 5 | `chart: series data and refresh` | 5 - `chart-series-data` | `chart.hpp`, `chart.cpp` | Line/bar/scatter data; bug fixes in known-bugs table |
-| 6 | `chart: bottom scale and labels` | 6a - scale sub-step 1 | `chart.cpp` | `test/chart/2` month labels |
-| 7 | `chart: left/right scales` | 6b - scale sub-step 2 | `chart.cpp` | Dual Y + scatter axes; `test/chart/5` ticks |
-| 8 | `chart: smoke tests and docs` | 7 - `chart-bridge-verify` | docs + smoke | Full `test/chart/*`; optional `Chart.md` |
+| 4 | `chart: wrapper and Chart styleTarget` | 4 - `chart-wrapper-layout` | `chart.hpp`, `chart.cpp` | Wrapper + `chart_obj`; Chart `styleTarget` override |
+| 5 | `chart: scroll zoom and event consumers` | 5 - `chart-wrapper-events` | `click.cpp`, `select.cpp`, `style.cpp` | Scroll zoom; press/select on `chart_obj` |
+| 6 | `chart: series data and refresh` | 6 - `chart-series-data` | `chart.hpp`, `chart.cpp` | Line/bar/scatter data; bug fixes in known-bugs table |
+| 7 | `chart: bottom scale and labels` | 7a - scale sub-step 1 | `chart.cpp` | `test/chart/2` month labels |
+| 8 | `chart: left/right scales` | 7b - scale sub-step 2 | `chart.cpp` | Dual Y + scatter axes; `test/chart/5` ticks |
+| 9 | `chart: smoke tests and docs` | 8 - `chart-bridge-verify` | docs + smoke | Full `test/chart/*`; optional `Chart.md` |
 
-**Bundled alternative (larger diffs):** merge PR 4+5, or PR 6+7 - only if the user explicitly prefers fewer PRs.
+**Bundled alternative (larger diffs):** merge PR 4+5, PR 6 alone, or PR 7+8 - only if the user explicitly prefers fewer PRs.
 
-**Dependencies:** PR 2 after PR 1. PR 3 (TS) independent of PR 2 but order above keeps native-first. PR 4 requires PR 2. PR 5-7 sequential.
+**Dependencies:** PR 2 after PR 1. PR 3 (TS) independent of PR 2 but order above keeps native-first. PR 4 requires PR 2. PR 5 requires PR 4. PR 6-8 sequential.
 
 ### PR 2 exit (styleTarget plumbing)
 
@@ -610,21 +635,29 @@ Land **in order** (each PR builds on the previous). **Default: one plan phase pe
 | Chart runtime | Unchanged (`instance` still lv_chart) |
 | Diff size | `comp.hpp` + `comp.cpp` only |
 
-### PR 4 exit (wrapper)
+### PR 4 exit (wrapper + style routing)
 
 | Test | After PR 4 |
 |------|------------|
-| `test/chart/2`, `3`, `4` | Scroll zoom works (`scaleX` / `scaleY`) |
-| `test/chart/3` | Press events fire; overlay still deferred |
-| All | Series/ticks may still be wrong until PR 5-7 |
+| Empty chart | Renders; MAIN on wrapper; item/indicator styles on `chart_obj` |
+| `test/chart/2`, `3`, `4` | Scroll zoom **not** yet (PR 5) |
+| All | Series/ticks may still be wrong until PR 6-8 |
 
-### PR 5 exit (series data)
+### PR 5 exit (zoom + events)
 
 | Test | After PR 5 |
 |------|------------|
+| `test/chart/2`, `4` | Scroll zoom works (`scaleX` / `scaleY`) |
+| `test/chart/3` | Press events fire; overlay still deferred |
+| All | Series/ticks may still be wrong until PR 6-8 |
+
+### PR 6 exit (series data)
+
+| Test | After PR 6 |
+|------|------------|
 | `test/chart/1`, `4` | Series data visible |
 | `test/chart/5` | Scatter points visible (ticks still missing) |
-| `test/chart/2` | Bars render; labels/ticks still PR 6-7 |
+| `test/chart/2` | Bars render; labels/ticks still PR 7-8 |
 
 **Wiki:** plan edits in `doc/wiki/` are separate commits from the main repo PRs above.
 
@@ -632,7 +665,7 @@ Land **in order** (each PR builds on the previous). **Default: one plan phase pe
 
 ## Future work
 
-**Not part of migration.** Do not implement during phases 1-7 unless the user opens a separate task. Migration success = existing `<Chart />` props + `test/chart/*` on LVGL 9.5.
+**Not part of migration.** Do not implement during phases 1-8 unless the user opens a separate task. Migration success = existing `<Chart />` props + `test/chart/*` on LVGL 9.5.
 
 | Item | Notes |
 |------|-------|
