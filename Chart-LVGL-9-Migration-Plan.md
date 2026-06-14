@@ -40,14 +40,14 @@ Editing rules: [Home - Plan conventions](Home#plan-conventions).
 
 | File | Why |
 |------|-----|
-| `src/render/native/components/chart/chart.hpp` | Phase 3: `chart_obj`; phase 5: scales, label pointer storage, `#include widgets/scale/lv_scale.h` |
+| `src/render/native/components/chart/chart.hpp` | Phase 3: `chart_obj`, `setStyle` override declaration; phase 5: scales, label pointer storage, `#include widgets/scale/lv_scale.h` |
 | `src/render/native/components/chart/chart.cpp` | Core migration; **`Chart::setStyle` override** (required) |
 | `src/render/native/core/basic/comp.hpp` | Phase 3: `getChartTarget()` approach per [Pre-coding decisions](#pre-coding-decisions) |
 | `src/render/native/core/event/click/click.cpp` | Chart APIs must use `chart_obj`, not wrapper |
 | `src/render/native/core/event/select/select.cpp` | Same as click |
 | `src/render/native/core/style/style.cpp` | Phase 1: no-op `CompSetChartScaleX/Y` stubs; phase 3: scroll-width zoom |
 | `src/render/react/components/Chart/chartAxis.ts` | Pure axis mode / tick normalization (JS-first) |
-| `src/render/react/core/components/chart/chartAxis.spec.ts` | Unit tests for `chartAxis.ts` (under `SPEC_ROOT`) |
+| `src/render/react/core/components/chart/chartAxis.spec.ts` | Unit tests for `chartAxis.ts` (under `SPEC_ROOT`; move from `components/Chart/chartAxis.spec.ts` if present) |
 | `src/render/react/components/Chart/comp.ts` | Prop order, axis normalization, axis re-apply, style diff bug, dead setter guards |
 | `src/render/react/core/style/pipe/trans.spec.ts` | Update if chart-scale handler semantics change (after native scroll zoom) |
 | `src/render/native/components/chart/chart_wrap.cpp` | **Frozen** bridge surface; keep top/bottom data bindings commented |
@@ -199,7 +199,7 @@ Do **not** add new chart types or other [Future work](#future-work) items in thi
 |------|--------|
 | `src/render/react/components/Chart/chartAxis.ts` | Add pure helpers: `resolveBottomAxisMode`, `resolveSideAxisMode`, `categoryTickCount`, `numericTickCount`, `normalizeAxisOption` |
 | `src/render/react/components/Chart/comp.ts` | Wire helpers; fixed prop order; guards; re-apply `set*AxisOption` when `pointNum` or `*AxisLabels` change |
-| `src/render/react/core/components/chart/chartAxis.spec.ts` | Unit tests (spec runner only scans `src/render/react/core`) |
+| `src/render/react/core/components/chart/chartAxis.spec.ts` | Unit tests (create under `SPEC_ROOT`; relocate from `components/Chart/chartAxis.spec.ts` if already added) |
 
 ### Deferred JS (blocked on native)
 
@@ -330,9 +330,10 @@ ninja
 
 1. Constructor creates wrapper `instance` on parent; create `chart_obj` inside wrapper immediately (avoid a second pass over `this->instance` later).
 2. **Retarget all `lv_chart_*` calls in `chart.cpp`** from `this->instance` to `this->chart_obj` (type, range, series, point count, div lines, etc.). After this phase `instance` is the wrapper only.
-3. Wire flex layout (column first; add row when left/right scales appear in [Scale widgets for ticks and labels](#scale-widgets-for-ticks-and-labels)).
-4. `lv_obj_set_user_data(instance, this)` and group membership stay on wrapper.
-5. Click flags on `chart_obj` with `LV_OBJ_FLAG_EVENT_BUBBLE` so wrapper receives bubbled events.
+3. Declare and implement **`Chart::setStyle` override** in `chart.hpp` / `chart.cpp` (see style routing below).
+4. Wire flex layout (column first; add row when left/right scales appear in [Scale widgets for ticks and labels](#scale-widgets-for-ticks-and-labels)).
+5. `lv_obj_set_user_data(instance, this)` and group membership stay on wrapper.
+6. Click flags on `chart_obj` with `LV_OBJ_FLAG_EVENT_BUBBLE` so wrapper receives bubbled events.
 
 ### Style routing (required `Chart::setStyle` override)
 
@@ -357,16 +358,16 @@ Phase 1 leaves `CompSetChartScaleX/Y` as **no-ops** so `ninja` passes. This phas
 
 ### Event consumers
 
-Update hard dependencies (not optional grep):
+Update **every** `COMP_TYPE_CHART` branch in `click.cpp` and `select.cpp` (not only the grep-listed chart APIs):
 
-- `click.cpp`: `lv_chart_get_pressed_point`, `lv_chart_get_series_next`, `lv_chart_get_point_pos_by_id` -> `chart_obj`
-- `select.cpp`: `lv_chart_get_pressed_point` -> `chart_obj`
+- `click.cpp`: `lv_chart_get_pressed_point`, `lv_chart_get_series_next`, `lv_chart_get_point_pos_by_id` -> chart target (`chart_obj`)
+- `select.cpp`: `lv_chart_get_pressed_point` -> chart target
 
-Expose `chart_obj` via `Chart::getChartObj()` and/or virtual `BasicComponent::getChartTarget()` used from `click.cpp` / `select.cpp` (exact approach per user choice in [Pre-coding decisions](#pre-coding-decisions)).
+Expose chart target via `Chart::getChartObj()` and/or virtual `BasicComponent::getChartTarget()` used from `click.cpp` / `select.cpp` (exact approach per user choice in [Pre-coding decisions](#pre-coding-decisions)).
 
 **Coordinate space (`test/chart/3`):** `lv_chart_get_point_pos_by_id` returns coords relative to `chart_obj`. Style getters on the component use wrapper origin. Overlay alignment is **deferred** ([Pre-coding decisions](#pre-coding-decisions)); do not block phase 3 exit on overlay correctness.
 
-**Exit:** empty chart renders; MAIN style on wrapper; press events reach `onPressed`; chart zoom scroll works for `test/chart/2` / `test/chart/4` transform props.
+**Exit:** empty chart renders; MAIN style on wrapper; press events reach `onPressed`; scroll zoom works for `test/chart/2` / `test/chart/4` transform props (**scroll only** - month labels and axis ticks still phase 5). If CI runs `yarn run test:unit` on this PR, update `trans.spec.ts` chart-scale cases when zoom semantics change (otherwise defer to PR 5).
 
 ---
 
@@ -427,7 +428,7 @@ Do **not** use one tick formula for all axes.
 
 | Axis type | Props | Tick count | Range / labels |
 |-----------|-------|------------|----------------|
-| Category (bottom, top) | `*AxisOption`, `*AxisLabels` (labels non-empty) | JS sets `majorNum = tickCount`, `minorNum = 0`; `major_tick_every = 1` | `lv_scale_set_text_src` |
+| Category (any axis with non-empty `*AxisLabels`) | `*AxisOption`, `*AxisLabels` | JS sets `majorNum = tickCount`, `minorNum = 0`; `major_tick_every = 1` | `lv_scale_set_text_src` |
 | Numeric vertical (left, right) | `leftAxisOption` / `rightAxisOption`, `*AxisRange` | `total = (majorNum - 1) * (minorNum + 1) + 1`; `major_tick_every = minorNum + 1` | `lv_scale_set_range(scale, min, max)` |
 | Numeric horizontal (scatter X) | `bottomAxisOption`, `bottomAxisRange` (no labels) | same numeric formula | `lv_scale_set_range` from `bottomAxisRange`; chart X range via `lv_chart_set_axis_range(PRIMARY_X, ...)` |
 
@@ -518,6 +519,8 @@ If chart-scale zoom semantics change: run `yarn run test:unit` (includes `trans.
 
 ## Method mapping cheat sheet
 
+End-state reference (after phases 3-5). During phases 1-3, follow phase sections; `instance` may still be the chart until the wrapper lands.
+
 | C++ method | 9.5 implementation |
 |------------|---------------------|
 | `setType` | unchanged on `chart_obj` |
@@ -554,7 +557,7 @@ Land **in order** (each PR builds on the previous). Suggested titles work as bra
 |-------|-------------------|-------------|------------|----------|
 | 1 | `chart: native compile (LVGL 9 rename)` | 1 - `chart-api-rename` | native (`chart.cpp`, `style.cpp` stubs) | Green `ninja`; chart runtime still broken |
 | 2 | `chart: JS adapter prep` | 2 - `chart-js-prep` | `src/render/react/components/Chart` | `chartAxis.ts`, `comp.ts` fixes, unit tests; `yarn run typecheck` green |
-| 3 | `chart: wrapper, zoom, and series data` | 3 + 4 - `chart-wrapper-layout`, `chart-series-data` | native (`chart`, `click`, `select`, `style`) | Flex wrapper, scroll zoom, press events, line/bar/scatter data |
+| 3 | `chart: wrapper, zoom, and series data` | 3 + 4 - `chart-wrapper-layout`, `chart-series-data` | native (`chart`, `click`, `select`, `style`) | Flex wrapper, scroll zoom, press events, line/bar/scatter data; `test/chart/2` scroll only until PR 4 |
 | 4 | `chart: lv_scale axis ticks and labels` | 5 - `chart-scale-axes` | native (`chart.cpp` scales) | Axis ticks and labels; `test/chart/2`, `test/chart/5` |
 | 5 | `chart: smoke tests and docs` | 6 - `chart-bridge-verify` | docs + smoke | Full `test/chart/*` pass; optional `Chart.md`, `trans.spec.ts` |
 
