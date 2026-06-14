@@ -1,10 +1,10 @@
 # Chart LVGL 9 Migration Plan
 
-Migrate `src/render/native/components/chart/chart.cpp` from LVGL 8.2 APIs to LVGL 9.5, following upstream patterns in `deps/lvgl/examples/widgets/chart/lv_example_chart_2.c` and `deps/lvgl/src/widgets/chart/lv_chart.h`.
+Migrate Chart native bindings from LVGL 8.2 to 9.5, following upstream patterns in `deps/lvgl/examples/widgets/chart/lv_example_chart_2.c` and `deps/lvgl/src/widgets/chart/lv_chart.h`.
 
-**Goal:** restore Chart native bindings on LVGL 9.5 while keeping the existing React/JS prop surface (`leftAxisOption`, `leftAxisData`, `bottomAxisLabels`, etc.) unchanged.
+**Goal:** restore Chart on LVGL 9.5 while keeping the existing React/JS prop surface (`leftAxisOption`, `leftAxisData`, `bottomAxisLabels`, etc.) unchanged.
 
-**Scope:** `chart.hpp`, `chart.cpp`, and minimal bridge/doc touch-ups. Related but out of scope here: [Upgrade lv_conf*.h task](lv_conf-upgrade-task) (already enables `LV_USE_CHART` and `LV_USE_SCALE`).
+**Scope:** native chart stack plus dependent consumers listed in [Affected files](#affected-files). Related but separate: [Upgrade lv_conf*.h task](lv_conf-upgrade-task) (already enables `LV_USE_CHART` and `LV_USE_SCALE`). Cross-plan TS fixes: [Bridge & Component Alignment Plan - Chart runtime fixes](Bridge-&-Component-Alignment-Plan#chart-runtime-fixes).
 
 Editing rules: [Home - Plan conventions](Home#plan-conventions).
 
@@ -13,16 +13,31 @@ Editing rules: [Home - Plan conventions](Home#plan-conventions).
 | # | ID | Title | Focus | Status |
 |---|-----|-------|-------|--------|
 | 1 | `chart-api-rename` | [Compile and rename](#compile-and-rename) | Drop 8.x-only symbols; rename range API | Not started |
-| 2 | `chart-wrapper-layout` | [Wrapper and internal chart object](#wrapper-and-internal-chart-object) | Flex wrapper + `chart_obj`; preserve JS-facing `instance` | Not started |
+| 2 | `chart-wrapper-layout` | [Wrapper, style routing, and events](#wrapper-style-routing-and-events) | Flex wrapper + `chart_obj`; style/event/zoom consumers | Not started |
 | 3 | `chart-series-data` | [Series data writes](#series-data-writes) | Replace direct `y_points` / `x_points` access | Not started |
-| 4 | `chart-scale-axes` | [Scale widgets for ticks and labels](#scale-widgets-for-ticks-and-labels) | Map `*AxisOption` / `*AxisLabels` to `lv_scale` | Not started |
-| 5 | `chart-bridge-verify` | [Bridge layer and verification](#bridge-layer-and-verification) | Optional TS/doc updates; smoke `test/chart/*` | Not started |
+| 4 | `chart-scale-axes` | [Scale widgets for ticks and labels](#scale-widgets-for-ticks-and-labels) | Category vs numeric scale paths; `lv_scale` | Not started |
+| 5 | `chart-bridge-verify` | [Bridge layer and verification](#bridge-layer-and-verification) | TS/doc fixes; smoke `test/chart/*` | Not started |
 
 - [Compile and rename](#compile-and-rename)
-- [Wrapper and internal chart object](#wrapper-and-internal-chart-object)
+- [Wrapper, style routing, and events](#wrapper-style-routing-and-events)
 - [Series data writes](#series-data-writes)
 - [Scale widgets for ticks and labels](#scale-widgets-for-ticks-and-labels)
 - [Bridge layer and verification](#bridge-layer-and-verification)
+
+---
+
+## Affected files
+
+| File | Why |
+|------|-----|
+| `src/render/native/components/chart/chart.hpp` | `chart_obj`, scales, label pointer storage |
+| `src/render/native/components/chart/chart.cpp` | Core migration |
+| `src/render/native/core/event/click/click.cpp` | `lv_chart_get_pressed_point` / `get_point_pos_by_id` must use `chart_obj` |
+| `src/render/native/core/event/select/select.cpp` | Same as click |
+| `src/render/native/core/style/style.cpp` | `lv_chart_set_zoom_x/y` removed in 9.5; chart-scale handlers need new behavior |
+| `src/render/react/components/Chart/comp.ts` | Style diff bug; guard dead `bottomAxisData` / `topAxisData` setters |
+| `src/render/native/components/chart/chart_wrap.cpp` | Unchanged except keep top/bottom data bindings commented |
+| `doc/component/Chart.md` | Optional doc update for Scale-based ticks |
 
 ---
 
@@ -34,6 +49,7 @@ Current `chart.cpp` uses LVGL 8.2 patterns that no longer exist or changed in 9.
 |---------------|----------|-------|
 | `lv_chart_set_range()` | `lv_chart_set_axis_range()` | Same axis enums |
 | `lv_chart_set_axis_tick(...)` | `lv_scale_*` | Removed from chart widget |
+| `lv_chart_set_zoom_x/y()` | scroll + wider chart (example 2) | Removed; see [Chart zoom](#chart-zoom) |
 | `series->y_points[i] = ...` | `lv_chart_get_series_y_array()` + write, or `lv_chart_set_series_values()` / `lv_chart_set_series_value_by_id()` | Arrays are `int32_t*` |
 | `series->x_points[i] = ...` (scatter) | `lv_chart_get_series_x_array()` or `lv_chart_set_series_value_by_id2()` | Scatter only |
 | `LV_EVENT_DRAW_PART_BEGIN` + `LV_CHART_DRAW_PART_TICK_LABEL` | `lv_scale_set_text_src()` | Custom labels live on Scale |
@@ -43,9 +59,22 @@ Unchanged (keep as-is):
 
 - `lv_chart_create`, `lv_chart_set_type`, `lv_chart_set_point_count`, `lv_chart_set_div_line_count`
 - `lv_chart_add_series` / `lv_chart_remove_series`
-- `lv_chart_get_pressed_point`, `lv_chart_get_point_pos_by_id` (used in `src/render/native/core/event/click/click.cpp`)
+- `lv_chart_get_pressed_point`, `lv_chart_get_point_pos_by_id`
 
-New chart types available in 9.5 (optional follow-up): `LV_CHART_TYPE_CURVE`, `LV_CHART_TYPE_STACKED` (constants already exposed in `lv_conf`).
+New chart types in 9.5 (optional follow-up): `LV_CHART_TYPE_CURVE`, `LV_CHART_TYPE_STACKED` (constants already in `lv_conf`).
+
+---
+
+## Known bugs to fix during migration
+
+| Issue | Location | Fix |
+|-------|----------|-----|
+| Theme color on right axis uses PRIMARY_Y | `chart.cpp` ~106 | Use `LV_CHART_AXIS_SECONDARY_Y` |
+| `setScatterData` clears `left_axis` | `chart.cpp` ~197 | Document mutual exclusivity with `leftAxisData`, or use separate `scatter_series` vector |
+| `indicatorStyle` wrong `oldProps` | `comp.ts` ~74 | Use `oldProps.indicatorStyle` |
+| `itemStyle` wrong `oldProps` | `comp.ts` ~83 | Use `oldProps.itemStyle` |
+| `setPointNum` casts to `uint16_t` | `chart.cpp` ~141 | LVGL 9 takes `uint32_t`; drop cast |
+| `bottomAxisData` / `topAxisData` TS calls missing native | `comp.ts` | Guard setters (no-op) while native stays commented; aligns with Bridge plan Option B |
 
 ---
 
@@ -54,7 +83,7 @@ New chart types available in 9.5 (optional follow-up): `LV_CHART_TYPE_CURVE`, `L
 LVGL 9 separates chart drawing from axis ticks/labels. Example 2 uses a flex wrapper containing the chart and a bottom `lv_scale`.
 
 ```text
-Chart.instance (wrapper, flex)
+Chart.instance (wrapper, flex; scrollable when zoomed)
   optional row flex
     scale_left (VERTICAL_LEFT)
     column flex (flex-grow)
@@ -63,10 +92,23 @@ Chart.instance (wrapper, flex)
     scale_right (VERTICAL_RIGHT)
 ```
 
-**Design:** `BasicComponent::instance` remains the outer wrapper (style, align, events, `getBoundingClientRect` from JS). Internal members:
+**Design:** `BasicComponent::instance` is the outer wrapper (align, bounds, scroll). Internal members:
 
 - `lv_obj_t* chart_obj` - actual LVGL chart
-- `lv_obj_t* scale_left / scale_right / scale_top / scale_bottom` - nullable, created when matching `*AxisOption` or `*AxisLabels` props are set
+- `lv_obj_t* scale_left / scale_right / scale_top / scale_bottom` - nullable
+- `std::vector<const char*> *_label_ptrs` per axis - stable storage for `lv_scale_set_text_src`
+- `Chart::getChartObj()` (or equivalent) for event/style consumers outside `chart.cpp`
+
+Wrapper setup (match example 2):
+
+```c
+lv_obj_remove_style_all(wrapper);
+lv_obj_set_flex_flow(wrapper, LV_FLEX_FLOW_COLUMN);
+lv_obj_set_width(chart_obj, lv_pct(100));
+lv_obj_set_flex_grow(chart_obj, 1);
+```
+
+Scales are **siblings** of `chart_obj` inside the column/row flex, not children of the chart.
 
 Layout mapping for existing props:
 
@@ -77,11 +119,20 @@ Layout mapping for existing props:
 | `bottomAxisOption` | `LV_SCALE_MODE_HORIZONTAL_BOTTOM` | height = `drawSize` |
 | `topAxisOption` | `LV_SCALE_MODE_HORIZONTAL_TOP` | height = `drawSize` |
 
-For horizontal scales aligned to bar/line point centers (example 2):
+For horizontal scales aligned to bar/line point centers:
 
 ```c
 lv_obj_set_style_pad_hor(scale, lv_chart_get_first_point_center_offset(chart_obj), 0);
 ```
+
+### Open decisions (resolve before coding)
+
+| Decision | Options | Recommendation |
+|----------|---------|----------------|
+| Chart zoom (`transform: scaleX`) | (A) scroll + wider `chart_obj` per example 2; (B) generic transform on wrapper | (A) for `test/chart/2` / `4` scroll behavior |
+| Press / hit-testing | (A) click flags on `chart_obj`, bubble to wrapper; (B) flags on wrapper, queries on `chart_obj` | (A) matches example 6 |
+| Style parts routing | Override `Chart::setStyle` vs fork WRAPPED macros | Minimal override routing non-MAIN parts to `chart_obj` |
+| Top axis scale | Implement in scale phase vs defer | Defer unless a test requires it |
 
 ---
 
@@ -92,31 +143,64 @@ lv_obj_set_style_pad_hor(scale, lv_chart_get_first_point_center_offset(chart_obj
 1. Rename all `lv_chart_set_range` calls to `lv_chart_set_axis_range`.
 2. Remove code referencing `lv_chart_set_axis_tick`, `LV_CHART_DRAW_PART_*`, `lv_obj_draw_part_dsc_t`.
 3. Remove `draw_event_cb` registration from the constructor (delete callback in [Scale widgets for ticks and labels](#scale-widgets-for-ticks-and-labels)).
-4. Confirm `LV_USE_CHART` and `LV_USE_SCALE` are enabled in `deps/lv_conf_sim.h` and `deps/lv_conf_device.h`.
-5. Build native target; fix any remaining 8.x-only symbols.
+4. Confirm `LV_USE_CHART` and `LV_USE_SCALE` in `deps/lv_conf_sim.h` and `deps/lv_conf_device.h`.
+5. Build native target; fix remaining 8.x-only symbols in chart files (style.cpp zoom handled in next phase).
 
-**Exit:** compiles with axis tick / draw callback code stubbed or removed.
+**Exit:** chart sources compile with axis tick / draw callback code removed.
 
 ---
 
-## Wrapper and internal chart object
+## Wrapper, style routing, and events
 
-**Files:** `chart.hpp`, `chart.cpp`
+**Files:** `chart.hpp`, `chart.cpp`, `click.cpp`, `select.cpp`, `style.cpp`
 
-1. Constructor creates wrapper `instance` on parent instead of bare `lv_chart_create`.
-2. Create `chart_obj` inside wrapper; wire flex layout (column first; add row when left/right scales appear).
-3. Keep event flags, `lv_obj_set_user_data`, and group membership on `instance` (verify press hit-testing with `test/chart/3`).
-4. Grep `COMP_TYPE_CHART` and `comp->instance` in event/style paths; update any code that assumes `instance` is the chart widget.
+### Wrapper and chart_obj
 
-**Exit:** empty chart renders inside wrapper; JS style width/height still apply.
+1. Constructor creates wrapper `instance` on parent; create `chart_obj` inside wrapper immediately (avoid a second pass over `this->instance` later).
+2. Wire flex layout (column first; add row when left/right scales appear in [Scale widgets for ticks and labels](#scale-widgets-for-ticks-and-labels)).
+3. `lv_obj_set_user_data(instance, this)` and group membership stay on wrapper.
+4. Click flags on `chart_obj` with `LV_OBJ_FLAG_EVENT_BUBBLE` so wrapper receives bubbled events.
+
+### Style routing
+
+When `instance` is a wrapper, styles must target the correct object:
+
+| Style part / handler | Target |
+|----------------------|--------|
+| `LV_PART_MAIN` (width, height, padding, background) | `instance` (wrapper) |
+| `LV_PART_ITEMS`, `LV_PART_INDICATOR` (`itemStyle`, `indicatorStyle`) | `chart_obj` |
+| `chart-scaleX` / `chart-scaleY` handlers | `chart_obj` (via `getChartObj()` passed from Chart, not raw wrapper) |
+
+Implement via a small helper or `Chart` override that maps part -> object before `lv_obj_add_style`.
+
+### Chart zoom
+
+`style.cpp` calls removed `lv_chart_set_zoom_x/y`. LVGL 9 scrollable zoom (example 2):
+
+- Enable scroll on wrapper when scale factor > 1
+- Set `chart_obj` width/height to `lv_pct(factor * 100)` instead of chart zoom APIs
+- `test/chart/2` uses `transform: scaleX(3)`; `test/chart/4` uses `scaleY`
+
+### Event consumers
+
+Update hard dependencies (not optional grep):
+
+- `click.cpp`: `lv_chart_get_pressed_point`, `lv_chart_get_series_next`, `lv_chart_get_point_pos_by_id` -> `chart_obj`
+- `select.cpp`: `lv_chart_get_pressed_point` -> `chart_obj`
+
+Expose `chart_obj` through `Chart::getChartObj()` or cast path documented in `chart.hpp`.
+
+**Exit:** empty chart renders; MAIN style applies to wrapper; `test/chart/3` press coords still correct.
 
 ---
 
 ## Series data writes
 
-Replace all direct struct field access in `setLeftAxisData`, `setRightAxisData`, and `setScatterData`.
+**Files:** `chart.cpp`
 
-**Leave commented as-is:** `setTopAxisData` / `setBottomAxisData` in `chart.cpp`, plus the matching commented bindings in `chart_wrap.cpp`. Do not uncomment, delete, or migrate them in this work.
+Replace direct struct field access in `setLeftAxisData`, `setRightAxisData`, and `setScatterData`.
+
+**Leave commented as-is:** `setTopAxisData` / `setBottomAxisData` in `chart.cpp` and matching bindings in `chart_wrap.cpp`. Do not uncomment, delete, or migrate.
 
 Preferred pattern (matches `lv_example_chart_1.c`):
 
@@ -126,11 +210,11 @@ for (j = 0; j < n; ++j) y[j] = item.data[j];
 lv_chart_refresh(chart_obj);
 ```
 
-For scatter, prefer `lv_chart_set_series_value_by_id2()` or `lv_chart_set_series_values2()` for bulk updates.
+For scatter, prefer `lv_chart_set_series_value_by_id2()` or `lv_chart_set_series_values2()`.
 
-**Bug fix:** `setRightAxisData` theme-color branch uses `LV_CHART_AXIS_PRIMARY_Y` instead of `LV_CHART_AXIS_SECONDARY_Y` (line 106 in current file).
+**Ordering:** ensure point count is set before writing series data (React prop order is not guaranteed). Call `lv_chart_set_point_count` inside data setters when `item.data.size()` differs from current count, or document that tests must set `pointNum` first.
 
-**Exit:** `test/chart/1`, `test/chart/4`, `test/chart/5` show data (axis ticks may still be missing until [Scale widgets for ticks and labels](#scale-widgets-for-ticks-and-labels)).
+**Exit:** `test/chart/1`, `test/chart/4`, `test/chart/5` show data (ticks still missing until scale phase).
 
 ---
 
@@ -140,32 +224,48 @@ For scatter, prefer `lv_chart_set_series_value_by_id2()` or `lv_chart_set_series
 
 Add helpers such as `ensureScale(AxisSide)` and `updateScale(AxisSide)`.
 
+Deliver in two sub-steps:
+
+1. Bottom scale + custom labels (`test/chart/2`) - matches example 2
+2. Left/right numeric scales (`test/chart/2`, `test/chart/5`) - row+column flex
+
+### Two scale configuration paths
+
+Do **not** use one tick formula for all axes.
+
+| Axis type | Props | Tick count | Range / labels |
+|-----------|-------|------------|----------------|
+| Category (bottom, top) | `bottomAxisOption`, `bottomAxisLabels` | `pointNum` or `labels.size()`; `major_tick_every = 1` | `lv_scale_set_text_src` when labels provided |
+| Numeric (left, right) | `leftAxisOption`, `leftAxisRange` | `total = (majorNum - 1) * (minorNum + 1) + 1`; `major_tick_every = minorNum + 1` | `lv_scale_set_range(scale, min, max)` from `*AxisRange` |
+
+Using the numeric formula for `test/chart/2` bottom axis (`majorNum=12`, `minorNum=3`) would produce 45 ticks for 12 month labels - wrong.
+
 ### Map `*AxisOption` props to Scale API
 
 | Old prop | Scale API |
 |----------|-----------|
 | `majorLen` | `lv_obj_set_style_length(scale, majorLen, LV_PART_INDICATOR)` |
 | `minorLen` | `lv_obj_set_style_length(scale, minorLen, LV_PART_ITEMS)` |
-| `majorNum`, `minorNum` | `total = (majorNum - 1) * (minorNum + 1) + 1`; `lv_scale_set_total_tick_count`; `lv_scale_set_major_tick_every(minorNum + 1)` |
-| `drawSize` | scale width (vertical axes) or height (horizontal axes) |
+| `majorNum`, `minorNum` | numeric path only; see table above |
+| `drawSize` | scale width (vertical) or height (horizontal) |
 
 ### Map `*AxisLabels` props
 
-- Keep `std::vector<std::string>` storage per axis.
-- Build parallel `std::vector<const char*>` with trailing `nullptr` for `lv_scale_set_text_src`.
-- Rebuild pointer table whenever labels change (string buffers must outlive the scale).
+- Keep `std::vector<std::string>` per axis.
+- Keep member `std::vector<const char*>` (plus trailing `nullptr`) rebuilt on every label update.
+- Pointer buffers must outlive the scale until the next update or destroy.
 
 ### Map `*AxisRange` props
 
-- Y (and scatter X) ranges: `lv_chart_set_axis_range(chart_obj, ...)` on PRIMARY/SECONDARY axes.
-- Scale numeric labels: `lv_scale_set_range(scale, min, max)` when labels are numeric; skip when custom text is supplied.
+- Chart plot ranges: `lv_chart_set_axis_range(chart_obj, ...)` on PRIMARY/SECONDARY Y (and X for scatter).
+- Scale numeric labels: `lv_scale_set_range(scale, min, max)` on left/right scales; skip when custom text is supplied on that axis.
 
-### Cleanup (only `draw_event_cb`)
+### Cleanup
 
-- Delete `draw_event_cb` entirely.
-- Keep commented `setTopAxisData` / `setBottomAxisData` unchanged in `chart.cpp` and `chart_wrap.cpp` (same commented state as today; not in scope for 9.5 migration).
+- Delete `draw_event_cb` and its declaration in `chart.hpp`.
+- Keep commented `setTopAxisData` / `setBottomAxisData` unchanged.
 
-**Exit:** `test/chart/2` matches example 2 (bar, 12 points, month labels, dual Y series).
+**Exit:** `test/chart/2` bar chart with month labels and dual Y series; `test/chart/5` scatter axis ticks.
 
 ---
 
@@ -173,27 +273,29 @@ Add helpers such as `ensureScale(AxisSide)` and `updateScale(AxisSide)`.
 
 **Files:** `chart_wrap.cpp`, `src/render/react/components/Chart/comp.ts`, `doc/component/Chart.md` (optional)
 
-- No JS API rename required if C++ keeps existing method names (`setLeftAxisOption`, `setBottomAxisLabels`, etc.).
-- Optional: expose `curve` / `stacked` chart types in `comp.ts` (constants already in `lv_conf`).
-- Re-evaluate disabled `comp.refresh()` call in `comp.ts` after bulk data updates.
-- Update `doc/component/Chart.md` to reference Scale-based ticks (LVGL master chart docs).
+- No JS API rename if C++ keeps existing method names.
+- Fix `indicatorStyle` / `itemStyle` oldProps references (see [Known bugs](#known-bugs-to-fix-during-migration)).
+- Guard `bottomAxisData` / `topAxisData` setters in `comp.ts` (no-op while native commented).
+- Optional: expose `curve` / `stacked` in `comp.ts`.
+- Add native `refresh()` wrapper calling `lv_chart_refresh(chart_obj)` if re-enabling `comp.refresh()` in TS.
+- Update `doc/component/Chart.md` for Scale-based ticks.
 
 ### Smoke matrix
 
-| Test | Validates |
-|------|-----------|
-| `test/chart/1` | Live line updates, dual series, theme color |
-| `test/chart/2` | Bar, dual Y, bottom labels, axis options, horizontal zoom (`scaleX`) |
-| `test/chart/3` | `onPressed` / `pressedPointPos` via `click.cpp` |
-| `test/chart/4` | Large dataset, negative range, indicator style |
-| `test/chart/5` | Scatter + X/Y ranges + axis options |
+| Test | Validates | Expected |
+|------|-----------|----------|
+| `test/chart/1` | Live line updates, dual series, theme color | Two lines animate without crash |
+| `test/chart/2` | Bar, dual Y, bottom labels, axis options, `scaleX(3)` | Scrollable wide bar chart with month labels |
+| `test/chart/3` | `onPressed` / `pressedPointPos` | Overlay tracks pressed point index |
+| `test/chart/4` | Large dataset, negative range, `scaleY`, indicator style | Long line plot scrolls vertically |
+| `test/chart/5` | Scatter, X/Y ranges, axis options | Scatter points with axis ticks |
 
 ### Verification commands
 
 From repo root:
 
 ```powershell
-# native (C++ changes)
+# native
 & "${env:ProgramFiles}\Microsoft Visual Studio\2022\Community\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -SkipAutomaticLocation
 cd build/x64-pc-windows-msvc
 ninja
@@ -202,8 +304,12 @@ cd ../..
 # JS bundles (if TS/doc touched)
 yarn run build
 
-# smoke
+# smoke (run all five)
+.\build\x64-pc-windows-msvc\lvgljs.exe run .\test\chart\1\index.js
 .\build\x64-pc-windows-msvc\lvgljs.exe run .\test\chart\2\index.js
+.\build\x64-pc-windows-msvc\lvgljs.exe run .\test\chart\3\index.js
+.\build\x64-pc-windows-msvc\lvgljs.exe run .\test\chart\4\index.js
+.\build\x64-pc-windows-msvc\lvgljs.exe run .\test\chart\5\index.js
 ```
 
 If manifest/pipe touched: `yarn run gen:all` and `yarn run gen:all:check`.
@@ -214,26 +320,27 @@ If manifest/pipe touched: `yarn run gen:all` and `yarn run gen:all:check`.
 
 | C++ method | 9.5 implementation |
 |------------|---------------------|
-| `setType` | unchanged |
-| `setDivLineCount` | unchanged |
-| `setPointNum` | unchanged; call before (re)allocating series |
+| `setType` | unchanged on `chart_obj` |
+| `setDivLineCount` | unchanged on `chart_obj` |
+| `setPointNum` | `lv_chart_set_point_count(chart_obj, uint32_t)` |
 | `setLeftAxisRange` etc. | `lv_chart_set_axis_range(chart_obj, ...)` |
 | `setLeftAxisOption` etc. | create/update matching `lv_scale` + styles |
 | `setLeftAxisLabels` etc. | `lv_scale_set_text_src` on matching scale |
 | `setLeftAxisData` / `setRightAxisData` | `lv_chart_get_series_y_array` + `lv_chart_refresh` |
 | `setTopAxisData` / `setBottomAxisData` | unchanged (stay commented; out of scope) |
-| `setScatterData` | `lv_chart_set_series_value_by_id2` or x/y arrays |
+| `setScatterData` | `lv_chart_set_series_value_by_id2` or x/y arrays; separate from `left_axis` |
 | `draw_event_cb` | delete |
 
 ---
 
 ## Risks and decisions
 
-1. **Layout complexity** - Left + bottom + right scales (`test/chart/2`) need row+column flex; defer top axis unless a test requires it.
-2. **Style target** - `indicatorStyle` / `itemStyle` apply to chart parts; scale tick styling may need separate props later.
-3. **Performance** - Recreating all series on every `setLeftAxisData` call is existing behavior; diffing series count is a follow-up optimization.
-4. **Backward compatibility** - Keep JS prop names; only native implementation changes. `topAxisData` / `bottomAxisData` React props may remain wired but native handlers stay commented until a separate task.
-5. **`LV_CHART_POINT_NONE`** - now `INT32_MAX`; macro-based checks in `click.cpp` should remain correct.
+1. **Layout complexity** - Left + bottom + right scales need row+column flex; top axis scale deferred unless a test requires it.
+2. **Style target** - Scale tick styling is not covered by `indicatorStyle` / `itemStyle`; separate props are a follow-up.
+3. **Performance** - Recreating all series on every `setLeftAxisData` is existing behavior; diffing series count is a follow-up.
+4. **Backward compatibility** - Keep JS prop names. Guard dead `topAxisData` / `bottomAxisData` TS setters while native stays commented.
+5. **`LV_CHART_POINT_NONE`** - now `INT32_MAX`; macro checks in `click.cpp` remain correct.
+6. **Bridge plan alignment** - [Chart runtime fixes](Bridge-&-Component-Alignment-Plan#chart-runtime-fixes) Option A (enable top/bottom data) is **not** in scope; use Option B guards in TS.
 
 ---
 
@@ -241,9 +348,9 @@ If manifest/pipe touched: `yarn run gen:all` and `yarn run gen:all:check`.
 
 | PR | Phases | Delivers |
 |----|--------|----------|
-| A | [Compile and rename](#compile-and-rename), [Wrapper and internal chart object](#wrapper-and-internal-chart-object), [Series data writes](#series-data-writes) | Compiles; line/bar/scatter data renders |
-| B | [Scale widgets for ticks and labels](#scale-widgets-for-ticks-and-labels) | Axis ticks and custom labels (`test/chart/2`, `test/chart/5`) |
-| C | [Bridge layer and verification](#bridge-layer-and-verification) | Docs, optional new chart types, full smoke pass |
+| A | [Compile and rename](#compile-and-rename), [Wrapper, style routing, and events](#wrapper-style-routing-and-events), [Series data writes](#series-data-writes) | Compiles; line/bar/scatter data; press events; chart zoom via scroll |
+| B | [Scale widgets for ticks and labels](#scale-widgets-for-ticks-and-labels) | Axis ticks and labels (`test/chart/2`, `test/chart/5`) |
+| C | [Bridge layer and verification](#bridge-layer-and-verification) | TS fixes, docs, full smoke pass |
 
 ---
 
@@ -256,6 +363,9 @@ If manifest/pipe touched: `yarn run gen:all` and `yarn run gen:all:check`.
 | Example: scrollable bar + bottom scale | `deps/lvgl/examples/widgets/chart/lv_example_chart_2.c` |
 | Example: direct y array + refresh | `deps/lvgl/examples/widgets/chart/lv_example_chart_1.c` |
 | Example: scatter ranges | `deps/lvgl/examples/widgets/chart/lv_example_chart_7.c` |
+| Example: pressed point | `deps/lvgl/examples/widgets/chart/lv_example_chart_6.c` |
+| Chart zoom handlers | `src/render/native/core/style/style.cpp` |
 | Native bridge | `src/render/native/components/chart/chart_wrap.cpp` |
 | React wrapper | `src/render/react/components/Chart/comp.ts` |
 | Pressed-point events | `src/render/native/core/event/click/click.cpp` |
+| Bridge alignment plan | [Bridge & Component Alignment Plan](Bridge-&-Component-Alignment-Plan) |
