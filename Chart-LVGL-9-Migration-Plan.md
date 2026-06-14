@@ -86,8 +86,8 @@ Current `chart.cpp` uses LVGL 8.2 patterns that no longer exist or changed in 9.
 | `lv_chart_set_range()` | `lv_chart_set_axis_range()` | Same axis enums |
 | `lv_chart_set_axis_tick(...)` | `lv_scale_*` | Removed from chart widget |
 | `lv_chart_set_zoom_x/y()` | scroll + wider chart (example 2) | Removed; see [Chart zoom](#chart-zoom) |
-| `series->y_points[i] = ...` | `lv_chart_get_series_y_array()` + write, or `lv_chart_set_series_values()` / `lv_chart_set_series_value_by_id()` | Arrays are `int32_t*` |
-| `series->x_points[i] = ...` (scatter) | `lv_chart_get_series_x_array()` or `lv_chart_set_series_value_by_id2()` | Scatter only |
+| `series->y_points[i] = ...` | `lv_chart_get_series_y_array()` + write + `lv_chart_refresh` | Line/bar; phase 5 |
+| `series->x_points[i] = ...` (scatter) | `lv_chart_get_series_x_array` / `y_array` + loop + `lv_chart_refresh` | Phase 5 locked pattern; flat `[x0,y0,...]` buffer from `comp.ts` |
 | `LV_EVENT_DRAW_PART_BEGIN` + `LV_CHART_DRAW_PART_TICK_LABEL` | `lv_scale_set_text_src()` | Custom labels live on Scale |
 | (none) | `lv_chart_refresh()` after bulk/direct writes | Required per `lv_example_chart_1.c` |
 
@@ -291,6 +291,7 @@ Layout and zoom defaults: [Pre-coding decisions](#pre-coding-decisions) (locked 
 - Chart scale CSS handlers are no-ops until phase 4 zoom ([Zoom and event consumers](#zoom-and-event-consumers); `test/chart/2` / `test/chart/4` scroll zoom will not work yet).
 - Keep commented `setTopAxisData` / `setBottomAxisData` **unchanged**.
 - Keep `instance` as the chart object (no wrapper yet).
+- Do **not** remove unused `bottom_axis` / `top_axis` vectors from `chart.hpp` yet ([Future work](#future-work)).
 
 **Exit:** `ninja` succeeds from `build/x64-pc-windows-msvc`. No chart smoke tests required. Verify with:
 
@@ -346,6 +347,8 @@ ninja
 4. Wire flex layout (column first; add row when left/right scales appear in [Scale widgets for ticks and labels](#scale-widgets-for-ticks-and-labels)).
 5. `lv_obj_set_user_data(instance, this)` and group membership stay on wrapper.
 6. Click flags on `chart_obj` with `LV_OBJ_FLAG_EVENT_BUBBLE` so wrapper receives bubbled events.
+
+**Focus / press:** if `test/chart/3` press or focus misbehaves after PR 3, verify in PR 4 (default press path **(A)**); adjust group target only if bubble path is insufficient.
 
 ### Chart styleTarget override
 
@@ -425,7 +428,7 @@ for (j = 0; j < n; ++j) y[j] = item.data[j];
 lv_chart_refresh(chart_obj);
 ```
 
-For scatter (**locked**): write interleaved x/y through `lv_chart_get_series_x_array` / `lv_chart_get_series_y_array`, then `lv_chart_refresh(chart_obj)` - same loop pattern as line/bar. Use `lv_chart_set_series_value_by_id2` only if a future sparse update needs it.
+For scatter (**locked**): `comp.ts` sends a flat `[x0, y0, x1, y1, ...]` buffer per series; native unpacks into separate x/y arrays via `lv_chart_get_series_x_array` / `lv_chart_get_series_y_array`, then `lv_chart_refresh(chart_obj)`. Use `lv_chart_set_series_value_by_id2` only if a future sparse update needs it.
 
 **Ordering:** ensure point count is set before writing series data (React prop order is not guaranteed). Call `lv_chart_set_point_count` inside data setters when `item.data.size()` differs from current count.
 
@@ -561,7 +564,7 @@ Phase 7 (`chart-js-prep`) delivers `comp.ts` fixes. This phase is docs and **man
 
 ### Smoke matrix
 
-Apply [Pre-coding decisions](#pre-coding-decisions) outcomes before failing a row marked *conditional*.
+Apply [Pre-coding decisions](#pre-coding-decisions) locked defaults (overlay **(C)**, styling after phase 7). Record pass/fail per row before closing phase 8 / PR 9.
 
 | Test | Validates | Expected |
 |------|-----------|----------|
@@ -707,6 +710,17 @@ Land **in order** (each PR builds on the previous). **Default: one plan phase pe
 | `yarn run gen:all` | Passes (codegen + typecheck) |
 | Diff size | `comp.ts` only (~10 lines) |
 | Native | No rebuild required |
+
+### PR 9 exit (smoke + docs)
+
+| Check | Expected |
+|-------|----------|
+| `ninja` | Green (native from prior PRs) |
+| `yarn run build` | Bundles for all five demos |
+| `yarn run gen:all:check` | Green |
+| `lvgljs.exe run test/chart/1` through `5` | All smoke matrix rows pass |
+| `chart_wrap.cpp` | Unchanged |
+| `Chart.md` | Optional Scale-behavior note only |
 
 **Wiki:** plan edits in `doc/wiki/` are separate commits from the main repo PRs above.
 
