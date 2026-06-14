@@ -30,12 +30,14 @@ Editing rules: [Home - Plan conventions](Home#plan-conventions).
 
 | File | Why |
 |------|-----|
-| `src/render/native/components/chart/chart.hpp` | `chart_obj`, scales, label pointer storage |
-| `src/render/native/components/chart/chart.cpp` | Core migration |
-| `src/render/native/core/event/click/click.cpp` | `lv_chart_get_pressed_point` / `get_point_pos_by_id` must use `chart_obj` |
+| `src/render/native/components/chart/chart.hpp` | `chart_obj`, scales, label pointer storage; `#include` `widgets/chart/lv_chart.h`, `widgets/scale/lv_scale.h` |
+| `src/render/native/components/chart/chart.cpp` | Core migration; **`Chart::setStyle` override** (required) |
+| `src/render/native/core/basic/comp.hpp` | Optional virtual `getChartTarget()` defaulting to `instance` (alternative to casting in event code) |
+| `src/render/native/core/event/click/click.cpp` | Chart APIs must use `chart_obj`, not wrapper |
 | `src/render/native/core/event/select/select.cpp` | Same as click |
-| `src/render/native/core/style/style.cpp` | `lv_chart_set_zoom_x/y` removed in 9.5; chart-scale handlers need new behavior |
+| `src/render/native/core/style/style.cpp` | `lv_chart_set_zoom_x/y` removed; chart-scale scroll-width zoom |
 | `src/render/react/components/Chart/comp.ts` | Style diff bug; guard dead `bottomAxisData` / `topAxisData` setters |
+| `src/render/react/core/style/pipe/trans.spec.ts` | Update if chart-scale handler semantics change |
 | `src/render/native/components/chart/chart_wrap.cpp` | Unchanged except keep top/bottom data bindings commented |
 | `doc/component/Chart.md` | Optional doc update for Scale-based ticks |
 
@@ -97,7 +99,13 @@ Chart.instance (wrapper, flex; scrollable when zoomed)
 - `lv_obj_t* chart_obj` - actual LVGL chart
 - `lv_obj_t* scale_left / scale_right / scale_top / scale_bottom` - nullable
 - `std::vector<const char*> *_label_ptrs` per axis - stable storage for `lv_scale_set_text_src`
-- `Chart::getChartObj()` (or equivalent) for event/style consumers outside `chart.cpp`
+- `Chart::getChartObj()` for event/style consumers outside `chart.cpp`
+
+### Wrapper sizing
+
+JS `width` / `height` apply to the **outer wrapper** (`instance`). Scales consume `drawSize` **inside** that box; `chart_obj` gets the remaining flex space (plot area shrinks when scales are present). This replaces 8.2 behavior where `drawSize` added internal chart padding.
+
+Example: `test/chart/2` sets `200x150` with left/right `drawSize: 50` and bottom `drawSize: 40` - verify plot + scales fit within 150px height after migration.
 
 Wrapper setup (match example 2):
 
@@ -127,12 +135,13 @@ lv_obj_set_style_pad_hor(scale, lv_chart_get_first_point_center_offset(chart_obj
 
 ### Open decisions (resolve before coding)
 
-| Decision | Options | Recommendation |
-|----------|---------|----------------|
-| Chart zoom (`transform: scaleX`) | (A) scroll + wider `chart_obj` per example 2; (B) generic transform on wrapper | (A) for `test/chart/2` / `4` scroll behavior |
-| Press / hit-testing | (A) click flags on `chart_obj`, bubble to wrapper; (B) flags on wrapper, queries on `chart_obj` | (A) matches example 6 |
-| Style parts routing | Override `Chart::setStyle` vs fork WRAPPED macros | Minimal override routing non-MAIN parts to `chart_obj` |
-| Top axis scale | Implement in scale phase vs defer | Defer unless a test requires it |
+| Decision | Options | Chosen |
+|----------|---------|--------|
+| Chart zoom (`transform: scaleX`) | (A) scroll + wider `chart_obj`; (B) generic transform on wrapper | **(A)** - `chart-scaleX/Y` from transform pipe use 256 = 1.0; enable wrapper scroll and set `chart_obj` to `lv_pct(factor * 100)` |
+| Press / hit-testing | (A) click flags on `chart_obj`, bubble to wrapper; (B) flags on wrapper | **(A)** - verify `onPressed` still sees valid `pressedPoint`; LVGL 9 docs tie point index to `LV_EVENT_VALUE_CHANGED` - add listener if `LV_EVENT_PRESSED` is too early |
+| Style parts routing | Override `Chart::setStyle` vs fork WRAPPED macros | **Required:** `Chart::setStyle` override - `WRAPPED_JS_SETSTYLE` calls `BasicComponent::setStyle`, which always targets `this->instance` |
+| `chart_obj` from event code | Cast to `Chart*` in click/select vs virtual on `BasicComponent` | Prefer virtual `getChartTarget()` on base (default `instance`); `Chart` returns `chart_obj` |
+| Top axis scale | Implement vs defer | **Defer** unless a test requires it |
 
 ---
 
@@ -144,9 +153,9 @@ lv_obj_set_style_pad_hor(scale, lv_chart_get_first_point_center_offset(chart_obj
 2. Remove code referencing `lv_chart_set_axis_tick`, `LV_CHART_DRAW_PART_*`, `lv_obj_draw_part_dsc_t`.
 3. Remove `draw_event_cb` registration from the constructor (delete callback in [Scale widgets for ticks and labels](#scale-widgets-for-ticks-and-labels)).
 4. Confirm `LV_USE_CHART` and `LV_USE_SCALE` in `deps/lv_conf_sim.h` and `deps/lv_conf_device.h`.
-5. Build native target; fix remaining 8.x-only symbols in chart files (style.cpp zoom handled in next phase).
+5. Fix remaining 8.x-only symbols in chart files.
 
-**Exit:** chart sources compile with axis tick / draw callback code removed.
+**Exit:** chart `.cpp` / `.hpp` compile with axis tick / draw callback code removed. Full `ninja` may still fail until [Wrapper, style routing, and events](#wrapper-style-routing-and-events) stubs or replaces `lv_chart_set_zoom_x/y` in `style.cpp` - first green native build is end of that phase.
 
 ---
 
@@ -161,17 +170,17 @@ lv_obj_set_style_pad_hor(scale, lv_chart_get_first_point_center_offset(chart_obj
 3. `lv_obj_set_user_data(instance, this)` and group membership stay on wrapper.
 4. Click flags on `chart_obj` with `LV_OBJ_FLAG_EVENT_BUBBLE` so wrapper receives bubbled events.
 
-### Style routing
+### Style routing (required `Chart::setStyle` override)
 
-When `instance` is a wrapper, styles must target the correct object:
+`BasicComponent::setStyle` always passes `this->instance` to `apply_style_props_batch` and `lv_obj_add_style`. Override on `Chart`:
 
 | Style part / handler | Target |
 |----------------------|--------|
 | `LV_PART_MAIN` (width, height, padding, background) | `instance` (wrapper) |
 | `LV_PART_ITEMS`, `LV_PART_INDICATOR` (`itemStyle`, `indicatorStyle`) | `chart_obj` |
-| `chart-scaleX` / `chart-scaleY` handlers | `chart_obj` (via `getChartObj()` passed from Chart, not raw wrapper) |
+| `chart-scaleX` / `chart-scaleY` CSS handlers | `chart_obj` - pass chart target into `apply_style_props_batch`, not wrapper |
 
-Implement via a small helper or `Chart` override that maps part -> object before `lv_obj_add_style`.
+Override must map part -> LV object before `lv_obj_add_style` and before CSS handler dispatch.
 
 ### Chart zoom
 
@@ -188,9 +197,11 @@ Update hard dependencies (not optional grep):
 - `click.cpp`: `lv_chart_get_pressed_point`, `lv_chart_get_series_next`, `lv_chart_get_point_pos_by_id` -> `chart_obj`
 - `select.cpp`: `lv_chart_get_pressed_point` -> `chart_obj`
 
-Expose `chart_obj` through `Chart::getChartObj()` or cast path documented in `chart.hpp`.
+Expose `chart_obj` via `Chart::getChartObj()` and/or virtual `BasicComponent::getChartTarget()` used from `click.cpp` / `select.cpp`.
 
-**Exit:** empty chart renders; MAIN style applies to wrapper; `test/chart/3` press coords still correct.
+**Coordinate space (`test/chart/3`):** `lv_chart_get_point_pos_by_id` returns coords relative to `chart_obj`. `getBoundingClientRect` / style getters use wrapper origin. After scales are added, overlay math (`chartLeft + p.x`) must still align - verify in scale phase, not only wrapper phase.
+
+**Exit:** empty chart renders; MAIN style on wrapper; `test/chart/3` overlay tracks pressed point through scale phase.
 
 ---
 
@@ -212,9 +223,11 @@ lv_chart_refresh(chart_obj);
 
 For scatter, prefer `lv_chart_set_series_value_by_id2()` or `lv_chart_set_series_values2()`.
 
-**Ordering:** ensure point count is set before writing series data (React prop order is not guaranteed). Call `lv_chart_set_point_count` inside data setters when `item.data.size()` differs from current count, or document that tests must set `pointNum` first.
+**Ordering:** ensure point count is set before writing series data (React prop order is not guaranteed). Call `lv_chart_set_point_count` inside data setters when `item.data.size()` differs from current count.
 
-**Exit:** `test/chart/1`, `test/chart/4`, `test/chart/5` show data (ticks still missing until scale phase).
+**Bounds:** clamp or assert `item.data.size() <= lv_chart_get_point_count(chart_obj)` before writing y/x arrays.
+
+**Exit:** `test/chart/1` (default `LV_CHART_TYPE_LINE`), `test/chart/4`, `test/chart/5` show data (ticks still missing until scale phase).
 
 ---
 
@@ -229,16 +242,21 @@ Deliver in two sub-steps:
 1. Bottom scale + custom labels (`test/chart/2`) - matches example 2
 2. Left/right numeric scales (`test/chart/2`, `test/chart/5`) - row+column flex
 
-### Two scale configuration paths
+### Three scale configuration paths
 
 Do **not** use one tick formula for all axes.
 
 | Axis type | Props | Tick count | Range / labels |
 |-----------|-------|------------|----------------|
-| Category (bottom, top) | `bottomAxisOption`, `bottomAxisLabels` | `pointNum` or `labels.size()`; `major_tick_every = 1` | `lv_scale_set_text_src` when labels provided |
-| Numeric (left, right) | `leftAxisOption`, `leftAxisRange` | `total = (majorNum - 1) * (minorNum + 1) + 1`; `major_tick_every = minorNum + 1` | `lv_scale_set_range(scale, min, max)` from `*AxisRange` |
+| Category (bottom, top) | `*AxisOption`, `*AxisLabels` (labels non-empty) | `pointNum` or `labels.size()`; `major_tick_every = 1` | `lv_scale_set_text_src` |
+| Numeric vertical (left, right) | `leftAxisOption` / `rightAxisOption`, `*AxisRange` | `total = (majorNum - 1) * (minorNum + 1) + 1`; `major_tick_every = minorNum + 1` | `lv_scale_set_range(scale, min, max)` |
+| Numeric horizontal (scatter X) | `bottomAxisOption`, `bottomAxisRange` (no labels) | same numeric formula | `lv_scale_set_range` from `bottomAxisRange`; chart X range via `lv_chart_set_axis_range(PRIMARY_X, ...)` |
 
-Using the numeric formula for `test/chart/2` bottom axis (`majorNum=12`, `minorNum=3`) would produce 45 ticks for 12 month labels - wrong.
+Using the numeric formula for `test/chart/2` bottom axis (`majorNum=12`, `minorNum=3`) would produce 45 ticks for 12 month labels - wrong. `test/chart/5` uses numeric bottom axis (`bottomAxisRange={[0, 200]}`, no labels) - use the third row, not category.
+
+### Dynamic layout
+
+`ensureScale` may run after mount when axis props arrive late. Re-parent / re-flow wrapper children (column to row+column when left/right scales first appear). Call `lv_obj_update_layout(instance)` after structural changes.
 
 ### Map `*AxisOption` props to Scale API
 
@@ -258,7 +276,7 @@ Using the numeric formula for `test/chart/2` bottom axis (`majorNum=12`, `minorN
 ### Map `*AxisRange` props
 
 - Chart plot ranges: `lv_chart_set_axis_range(chart_obj, ...)` on PRIMARY/SECONDARY Y (and X for scatter).
-- Scale numeric labels: `lv_scale_set_range(scale, min, max)` on left/right scales; skip when custom text is supplied on that axis.
+- Scale numeric labels: `lv_scale_set_range(scale, min, max)` on left/right and scatter bottom scales; skip when custom text is supplied on that axis.
 
 ### Cleanup
 
@@ -284,11 +302,11 @@ Using the numeric formula for `test/chart/2` bottom axis (`majorNum=12`, `minorN
 
 | Test | Validates | Expected |
 |------|-----------|----------|
-| `test/chart/1` | Live line updates, dual series, theme color | Two lines animate without crash |
-| `test/chart/2` | Bar, dual Y, bottom labels, axis options, `scaleX(3)` | Scrollable wide bar chart with month labels |
-| `test/chart/3` | `onPressed` / `pressedPointPos` | Overlay tracks pressed point index |
+| `test/chart/1` | Live line updates, dual series, theme color (default LINE type) | Two lines animate without crash |
+| `test/chart/2` | Bar, dual Y, bottom labels, axis options, `scaleX(3)` | Scrollable wide bar chart with month labels; scales fit inside 200x150 wrapper |
+| `test/chart/3` | `onPressed` / `pressedPointPos` | Overlay aligns with pressed point after scales present |
 | `test/chart/4` | Large dataset, negative range, `scaleY`, indicator style | Long line plot scrolls vertically |
-| `test/chart/5` | Scatter, X/Y ranges, axis options | Scatter points with axis ticks |
+| `test/chart/5` | Scatter, numeric bottom X + left Y scales | Scatter points with axis ticks (no category labels) |
 
 ### Verification commands
 
@@ -313,6 +331,8 @@ yarn run build
 ```
 
 If manifest/pipe touched: `yarn run gen:all` and `yarn run gen:all:check`.
+
+If chart-scale zoom semantics change: run `yarn run test` (includes `trans.spec.ts` chart-scale cases).
 
 ---
 
@@ -341,6 +361,8 @@ If manifest/pipe touched: `yarn run gen:all` and `yarn run gen:all:check`.
 4. **Backward compatibility** - Keep JS prop names. Guard dead `topAxisData` / `bottomAxisData` TS setters while native stays commented.
 5. **`LV_CHART_POINT_NONE`** - now `INT32_MAX`; macro checks in `click.cpp` remain correct.
 6. **Bridge plan alignment** - [Chart runtime fixes](Bridge-&-Component-Alignment-Plan#chart-runtime-fixes) Option A (enable top/bottom data) is **not** in scope; use Option B guards in TS.
+7. **Press event timing** - LVGL 9 may update pressed point on `LV_EVENT_VALUE_CHANGED`; confirm `onPressed` path or add chart-specific listener.
+8. **Overlay vs wrapper origin** - `test/chart/3` combines wrapper bounds with chart-relative point coords; may drift once scales consume flex space.
 
 ---
 
@@ -348,9 +370,9 @@ If manifest/pipe touched: `yarn run gen:all` and `yarn run gen:all:check`.
 
 | PR | Phases | Delivers |
 |----|--------|----------|
-| A | [Compile and rename](#compile-and-rename), [Wrapper, style routing, and events](#wrapper-style-routing-and-events), [Series data writes](#series-data-writes) | Compiles; line/bar/scatter data; press events; chart zoom via scroll |
-| B | [Scale widgets for ticks and labels](#scale-widgets-for-ticks-and-labels) | Axis ticks and labels (`test/chart/2`, `test/chart/5`) |
-| C | [Bridge layer and verification](#bridge-layer-and-verification) | TS fixes, docs, full smoke pass |
+| A | [Compile and rename](#compile-and-rename), [Wrapper, style routing, and events](#wrapper-style-routing-and-events), [Series data writes](#series-data-writes), plus early `comp.ts` bug fixes | First green `ninja`; line/bar/scatter data; press events; chart zoom via scroll; indicator/item style diff fixed |
+| B | [Scale widgets for ticks and labels](#scale-widgets-for-ticks-and-labels) | Axis ticks and labels (`test/chart/2`, `test/chart/5`); overlay alignment check for test 3 |
+| C | [Bridge layer and verification](#bridge-layer-and-verification) | Docs, optional chart types, full smoke pass, `trans.spec.ts` if needed |
 
 ---
 
