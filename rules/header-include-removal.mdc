@@ -1,0 +1,27 @@
+---
+description: Before removing #includes, trace dependents and config macros; never drop headers without a replacement
+alwaysApply: true
+---
+
+# Header / include removal
+
+Removing an `#include` is a **dependency change**, not cleanup. Do not delete includes to "reduce pollution" unless you have verified and fixed all fallout in the same change.
+
+## Before removing any include
+
+1. **Trace the chain** ！ grep who includes this file and what symbols, types, or macros the removed header provided.
+2. **Check preprocessor guards** ！ `#if FEATURE`, `#ifdef`, and `#if LV_USE_*` in the same `.c`/`.cpp` file often depend on config headers pulled in transitively (e.g. `lv_conf` via `lvgl.h`).
+3. **Prefer explicit replacement** ！ if dropping a broad header (e.g. `lv_bindings_js.h`), add the minimal direct include the file actually needs (e.g. `<lvgl.h>`) in the same edit.
+4. **Verify** ！ compile the affected target; for HAL/render changes, run a relevant smoke test (e.g. screenshot capture if touching display HAL).
+
+## If impact is unclear
+
+Stop and tell the user what the include provided and what must replace it. Do not merge a header removal hoping it compiles elsewhere.
+
+## Example (this repo)
+
+Removing `lv_bindings_js.h` from `screenshot.hpp` without adding `<lvgl.h>` left `#if LV_USE_SNAPSHOT` undefined in `screenshot.cpp`, so the `#else` stub always ran and `captureDisplay` returned `false` at runtime while CI still built.
+
+**Wrong:** delete include only.
+
+**Right:** keep or replace with `#include <lvgl.h>` in `screenshot.hpp` or before any `#if LV_USE_SNAPSHOT` in `screenshot.cpp`.
