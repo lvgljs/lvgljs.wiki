@@ -8,7 +8,9 @@ Migrate Chart native bindings from LVGL 8.2 to 9.5, following upstream patterns 
 
 **Scope:** native chart stack plus dependent consumers listed in [Affected files](#affected-files). Related but separate: [Upgrade lv_conf*.h task](lv_conf-upgrade-task) (already enables `LV_USE_CHART` and `LV_USE_SCALE`). Cross-plan TS fixes: [Bridge & Component Alignment Plan - Chart runtime fixes](Bridge-&-Component-Alignment-Plan#chart-runtime-fixes).
 
-**Strategy:** land minimal native compile fix first, then JS-side logic where LVGL 9 does not require native state. Native phases stay thin executors of the **unchanged** bridge method names; correctness and smoke tests come later.
+**Strategy:** land minimal native compile fix first, then a **small** `comp.ts` runtime patch (phase 2). Axis tick/label logic stays **native** in phase 5 using stored label vectors - not a separate JS module. Native phases stay thin executors of the **unchanged** bridge method names; correctness and smoke tests come later.
+
+**Baseline (main repo):** phase 2 work was **reverted**. Current tree is `comp.ts` only (no `chartAxis.ts`, no chart unit spec). Known bugs below still apply until phase 2 lands again under the revised scope.
 
 Editing rules: [Home - Plan conventions](Home#plan-conventions).
 
@@ -17,7 +19,7 @@ Editing rules: [Home - Plan conventions](Home#plan-conventions).
 | # | ID | Title | Focus | Status |
 |---|-----|-------|-------|--------|
 | 1 | `chart-api-rename` | [Compile and rename](#compile-and-rename) | Minimal mechanical compile fix; **green `ninja`**; runtime may be wrong | Not started |
-| 2 | `chart-js-prep` | [JS-side prep](#js-side-prep) | Internal `comp.ts` logic; same bridge calls; user props unchanged | Not started |
+| 2 | `chart-js-prep` | [Minimal comp.ts fixes](#minimal-comp-ts-fixes) | Runtime guards + style diff bugs only; **no** `chartAxis.ts` | Not started |
 | 3 | `chart-wrapper-layout` | [Wrapper, style routing, and events](#wrapper-style-routing-and-events) | Flex wrapper + `chart_obj`; style/event/zoom consumers | Not started |
 | 4 | `chart-series-data` | [Series data writes](#series-data-writes) | Correct series API usage + refresh + bounds | Not started |
 | 5 | `chart-scale-axes` | [Scale widgets for ticks and labels](#scale-widgets-for-ticks-and-labels) | Category vs numeric scale paths; `lv_scale` | Not started |
@@ -26,7 +28,7 @@ Editing rules: [Home - Plan conventions](Home#plan-conventions).
 - [Pre-coding decisions](#pre-coding-decisions)
 - [API layers (call chain)](#api-layers-call-chain)
 - [Compile and rename](#compile-and-rename)
-- [JS-side prep](#js-side-prep)
+- [Minimal comp.ts fixes](#minimal-comp-ts-fixes)
 - [Wrapper, style routing, and events](#wrapper-style-routing-and-events)
 - [Series data writes](#series-data-writes)
 - [Scale widgets for ticks and labels](#scale-widgets-for-ticks-and-labels)
@@ -46,9 +48,7 @@ Editing rules: [Home - Plan conventions](Home#plan-conventions).
 | `src/render/native/core/event/click/click.cpp` | Chart APIs must use `chart_obj`, not wrapper |
 | `src/render/native/core/event/select/select.cpp` | Same as click |
 | `src/render/native/core/style/style.cpp` | Phase 1: no-op `CompSetChartScaleX/Y` stubs; phase 3: scroll-width zoom |
-| `src/render/react/components/Chart/chartAxis.ts` | Pure axis mode / tick normalization (JS-first) |
-| `src/render/react/core/components/chart/chartAxis.spec.ts` | Unit tests for `chartAxis.ts` (under `SPEC_ROOT`; move from `components/Chart/chartAxis.spec.ts` if present) |
-| `src/render/react/components/Chart/comp.ts` | Prop order, axis normalization, axis re-apply, style diff bug, dead setter guards |
+| `src/render/react/components/Chart/comp.ts` | Phase 2: style diff bugs, `topAxisData` / `bottomAxisData` no-op guards only |
 | `src/render/react/core/style/pipe/trans.spec.ts` | Update if chart-scale handler semantics change (after native scroll zoom) |
 | `src/render/native/components/chart/chart_wrap.cpp` | **Frozen** bridge surface; keep top/bottom data bindings commented |
 | `doc/component/Chart.md` | Optional doc update for Scale-based ticks |
@@ -94,7 +94,7 @@ LVGL 9.5 adds `LV_CHART_TYPE_CURVE` and `LV_CHART_TYPE_STACKED` (constants in `l
 
 ## Pre-coding decisions
 
-**Agent rule:** before starting phases 2-6, read the deferred table below. If the upcoming phase touches a deferred item, **ask the user** for a choice; do not assume or pick silently.
+**Agent rule:** before starting phases **3-6**, read the deferred table below. If the upcoming phase touches a deferred item, **ask the user** for a choice; do not assume or pick silently. Phase 2 has no deferred rows; do **not** reintroduce the reverted `chartAxis.ts` / `CHART_PROP_ORDER` approach without explicit user approval.
 
 ### Resolved (locked in)
 
@@ -106,6 +106,7 @@ LVGL 9.5 adds `LV_CHART_TYPE_CURVE` and `LV_CHART_TYPE_STACKED` (constants in `l
 | Style parts routing | Required `Chart::setStyle` override | 3 |
 | Press / hit-testing layout | Click flags on `chart_obj`, bubble to wrapper | 3 |
 | Scatter vs line series storage | **Separate `scatter_series` vector** in native; `setScatterData` must not reuse `left_axis` | 4 |
+| Category vs numeric axis ticks | **Native** in phase 5 from stored `*AxisLabels` / ranges; no `chartAxis.ts` | 5 |
 | Phase 1 exit | Green `ninja`; runtime may be wrong | 1 |
 
 ### Deferred (ask user before the listed phase)
@@ -148,70 +149,42 @@ chart.cpp                   C++ Chart::* implementation (MIGRATION TARGET)
 |-------|----------|----------------|
 | **User API** | `ChartProps`, `doc/component/Chart.md`, `test/chart/*` JSX | **No changes** - same prop names, shapes, and event payloads |
 | **Bridge API** | `chart_wrap.cpp` `ComponentProtoFuncs` | **No changes** - same JS method names and argument shapes (`setLeftAxisOption(major_len, ...)` etc.) |
-| **React adapter** | `comp.ts`, optional `chartAxis.ts` | Internal only - normalize values, fix diff bugs, prop order; still calls the same bridge methods |
+| **React adapter** | `comp.ts` | Internal only - minimal runtime guards and style diff fixes; still calls the same bridge methods |
 | **Native impl** | `chart.cpp`, later `click.cpp` / `style.cpp` | LVGL 9 rewrite |
 
-`ChartComp` extends `bridge.NativeRender.NativeComponents.Chart` (see `comp.ts`). Every data/axis call is `this.setLeftAxisData(...)`, `this.setBottomAxisOption(...)`, etc. - the QuickJS bindings exported from `chart_wrap.cpp`. JS prep **does not** add new bridge methods or change what users pass to `<Chart />`; it only transforms props before invoking the existing bridge entry points.
-
-**Example (unchanged user code, internal normalization only):**
-
-```jsx
-<Chart bottomAxisLabels={months} bottomAxisOption={{ majorNum: 12, minorNum: 3, ... }} />
-```
-
-User still passes `majorNum: 12, minorNum: 3`. `comp.ts` may rewrite to `majorNum: 12, minorNum: 0` for category mode before calling `comp.setBottomAxisOption(...)` with the same five scalar args the bridge already expects.
+`ChartComp` extends `bridge.NativeRender.NativeComponents.Chart` (see `comp.ts`). Every data/axis call is `this.setLeftAxisData(...)`, `this.setBottomAxisOption(...)`, etc. - the QuickJS bindings exported from `chart_wrap.cpp`. Phase 2 **does not** add bridge methods, change user props, or add axis normalization modules.
 
 ---
 
-## JS-side prep
+## Minimal comp.ts fixes
 
-**After** [Compile and rename](#compile-and-rename). Phase 1 must already produce a **green `ninja`**; JS prep does not require further native work.
+**After** [Compile and rename](#compile-and-rename). Phase 1 must already produce a **green `ninja`**. This phase is intentionally **small** - prior work that added `chartAxis.ts`, `CHART_PROP_ORDER`, and unit specs was reverted and is **out of scope** unless the user reopens it.
 
-**Principle:** if a decision depends only on React props (labels vs range, category vs numeric ticks, scatter vs line data, prop apply order), implement it in TS and pass **already-normalized** values through the **unchanged** bridge method names.
+**Principle:** fix only runtime-throw and style-diff bugs in `comp.ts`. Pass axis props through unchanged; category vs numeric tick logic lands in native phase 5 ([Scale widgets for ticks and labels](#scale-widgets-for-ticks-and-labels)).
 
-### JS owns
+### In scope (`comp.ts` only)
 
-| Concern | Where | Native receives |
-|---------|-------|-----------------|
-| Category vs numeric vs none axis mode | `chartAxis.ts` `resolve*AxisMode` | Same `set*AxisOption` call; category path pre-normalizes `majorNum` / `minorNum` |
-| Category tick count (`pointNum` or label count) | `chartAxis.ts` `categoryTickCount` | Normalized `*AxisOption` object |
-| Numeric tick formula | `chartAxis.ts` `numericTickCount` | Documented for scale phase; native uses raw `majorNum` / `minorNum` until scales exist |
-| Stable prop apply order | `comp.ts` `CHART_PROP_ORDER` | Config and labels before data |
-| Re-apply axis option on label/pointNum change | `comp.ts` | Re-call `set*AxisOption` when `pointNum` or `*AxisLabels` change even if option object unchanged |
-| Dead `topAxisData` / `bottomAxisData` | `comp.ts` no-op setters | No bridge call (Option B); user prop still accepted, silently ignored |
-| Scatter vs `leftAxisData` exclusivity | `comp.ts` guards | Only one data path per update |
-| Theme color default (`-1`) | `comp.ts` `mapSeriesColors` | Unchanged native `-1` convention |
-| `indicatorStyle` / `itemStyle` diff | `comp.ts` correct `oldProps` | Unchanged native `setStyle` |
+| Fix | Current bug | Change |
+|-----|-------------|--------|
+| `indicatorStyle` diff | `oldStyleSheet: oldProps.pointStyle` (~line 74) | Use `oldProps.indicatorStyle` |
+| `itemStyle` diff | `oldStyleSheet: oldProps.pointStyle` (~line 83) | Use `oldProps.itemStyle` |
+| `topAxisData` / `bottomAxisData` | Calls `comp.setTopAxisData` / `setBottomAxisData` but native + bridge are commented | Empty setter bodies (Option B); props still accepted |
 
-Do **not** add new chart types or other [Future work](#future-work) items in this phase.
+### Out of scope (deferred)
 
-### Native still owns (cannot move to JS)
+| Item | Where |
+|------|-------|
+| `chartAxis.ts` or axis normalization helpers | Reverted; native phase 5 |
+| `CHART_PROP_ORDER` / prop apply reorder | Not required for compile path |
+| Scatter vs line exclusivity guards | Optional; not blocking |
+| New unit spec files | Not in this phase |
+| `trans.ts` / `trans.spec.ts` chart-scale changes | Phase 3 native scroll zoom |
 
-- `lv_obj_t` wrapper / `chart_obj` layout and flex
-- `lv_scale` widget create/update and label pointer lifetime
-- `lv_chart_get_series_*_array` writes and `lv_chart_refresh`
-- Pressed-point coords from `lv_chart_get_point_pos_by_id`
-- Scroll + width zoom replacing `lv_chart_set_zoom_x/y` in `style.cpp`
+### Native owns (unchanged from prior plan)
 
-### Files
+- Wrapper / `chart_obj` layout, `lv_scale` widgets, series arrays, press coords, scroll zoom
 
-| File | Action |
-|------|--------|
-| `src/render/react/components/Chart/chartAxis.ts` | Add pure helpers: `resolveBottomAxisMode`, `resolveSideAxisMode`, `categoryTickCount`, `numericTickCount`, `normalizeAxisOption` |
-| `src/render/react/components/Chart/comp.ts` | Wire helpers; fixed prop order; guards; re-apply `set*AxisOption` when `pointNum` or `*AxisLabels` change |
-| `src/render/react/core/components/chart/chartAxis.spec.ts` | Unit tests (create under `SPEC_ROOT`; relocate from `components/Chart/chartAxis.spec.ts` if already added) |
-
-### Deferred JS (blocked on native)
-
-| Item | Blocker |
-|------|---------|
-| Remove `chart-scaleX/Y` from `trans.ts` | Native scroll-width zoom in [Wrapper, style routing, and events](#wrapper-style-routing-and-events) |
-| Overlay coord enrichment for `test/chart/3` | Wrapper vs `chart_obj` origin settled in wrapper + scale phases |
-| `trans.spec.ts` chart-scale expectation changes | Same as scroll zoom |
-
-**Note:** axis normalization in this phase has **no visible effect** until phase 5 (`set*AxisOption` native bodies are stubs through phase 3). That is expected.
-
-**Exit:** `yarn run test:unit -- chartAxis` and `yarn run typecheck` pass; no native rebuild required.
+**Exit:** `yarn run typecheck` passes; no native rebuild. No new files under `Chart/`.
 
 ---
 
@@ -299,7 +272,7 @@ Layout and zoom defaults: [Pre-coding decisions](#pre-coding-decisions) (resolve
 | Right-axis theme color bug (`PRIMARY_Y` vs `SECONDARY_Y`) | [Series data writes](#series-data-writes) |
 | Scatter `left_axis` vector conflict | [Series data writes](#series-data-writes) - **fix:** separate `scatter_series` |
 | `lv_chart_refresh`, point-count ordering, data bounds | [Series data writes](#series-data-writes) |
-| JS / bridge changes | [JS-side prep](#js-side-prep) (`comp.ts` only; **not** `chart_wrap.cpp`) |
+| JS / bridge changes | [Minimal comp.ts fixes](#minimal-comp-ts-fixes) (`comp.ts` only; **not** `chart_wrap.cpp`) |
 | Smoke tests | [Bridge layer and verification](#bridge-layer-and-verification) |
 
 ### Allowed shortcuts
@@ -352,7 +325,8 @@ Override must map part -> LV object before `lv_obj_add_style`. Chart-scale handl
 Phase 1 leaves `CompSetChartScaleX/Y` as **no-ops** so `ninja` passes. This phase replaces those stubs with LVGL 9 scrollable zoom (example 2):
 
 - In `CompSetChartScaleX/Y`: obtain `Chart*` from wrapper or `chart_obj` user data
-- Enable scroll on **`instance`** (wrapper) when scale factor > 1
+- Style pipe passes **256 = 1.0** scale values (`scaleX(3)` -> `768`); use `factor = value / 256.0` before sizing
+- Enable scroll on **`instance`** (wrapper) when `factor > 1`
 - Set **`chart_obj`** width/height to `lv_pct(factor * 100)` instead of removed chart zoom APIs
 - `test/chart/2` uses `transform: scaleX(3)`; `test/chart/4` uses `scaleY`
 
@@ -422,17 +396,17 @@ Deliver in two sub-steps:
 
 ### Three scale configuration paths
 
-Classification and category tick counts are computed in JS ([JS-side prep](#js-side-prep)); native `set*AxisOption` receives normalized `majorNum` / `minorNum` for category axes. Native still applies the mapping below to `lv_scale`.
+Classification uses **native** state: non-empty `*_axis_labels` vectors (from `set*AxisLabels`) and range setters. `comp.ts` passes props unchanged. Native applies the mapping below to `lv_scale`.
 
 Do **not** use one tick formula for all axes.
 
 | Axis type | Props | Tick count | Range / labels |
 |-----------|-------|------------|----------------|
-| Category (any axis with non-empty `*AxisLabels`) | `*AxisOption`, `*AxisLabels` | JS sets `majorNum = tickCount`, `minorNum = 0`; `major_tick_every = 1` | `lv_scale_set_text_src` |
+| Category (any axis with non-empty `*AxisLabels` stored natively) | `*AxisOption`, `*AxisLabels` | `total = label_count` (or `lv_chart_get_point_count` when labels empty but X category); `major_tick_every = 1`; ignore numeric `minorNum` for tick count | `lv_scale_set_text_src` |
 | Numeric vertical (left, right) | `leftAxisOption` / `rightAxisOption`, `*AxisRange` | `total = (majorNum - 1) * (minorNum + 1) + 1`; `major_tick_every = minorNum + 1` | `lv_scale_set_range(scale, min, max)` |
 | Numeric horizontal (scatter X) | `bottomAxisOption`, `bottomAxisRange` (no labels) | same numeric formula | `lv_scale_set_range` from `bottomAxisRange`; chart X range via `lv_chart_set_axis_range(PRIMARY_X, ...)` |
 
-Using the numeric formula for `test/chart/2` bottom axis (`majorNum=12`, `minorNum=3`) would produce 45 ticks for 12 month labels - wrong. JS category normalization prevents that before native runs. `test/chart/5` uses numeric bottom axis (`bottomAxisRange={[0, 200]}`, no labels) - use the third row, not category.
+Using the numeric formula for `test/chart/2` bottom axis (`majorNum=12`, `minorNum=3`) would produce 45 ticks for 12 month labels - wrong. Native category path must use label count, not the numeric formula. `test/chart/5` uses numeric bottom axis (`bottomAxisRange={[0, 200]}`, no labels) - use the third row, not category.
 
 ### Dynamic layout
 
@@ -472,7 +446,7 @@ Using the numeric formula for `test/chart/2` bottom axis (`majorNum=12`, `minorN
 
 **Files:** `chart_wrap.cpp`, `doc/component/Chart.md` (optional)
 
-Most TS fixes are in [JS-side prep](#js-side-prep). This phase is docs and smoke only.
+Most TS fixes are in [Minimal comp.ts fixes](#minimal-comp-ts-fixes). This phase is docs and smoke only.
 
 - **`chart_wrap.cpp` unchanged** - bridge method table stays as-is.
 - Update `doc/component/Chart.md` for Scale-based ticks (behavior note only; prop list unchanged).
@@ -544,7 +518,7 @@ End-state reference (after phases 3-5). During phases 1-3, follow phase sections
 4. **Bridge plan alignment** - [Chart runtime fixes](Bridge-&-Component-Alignment-Plan#chart-runtime-fixes) Option A (enable top/bottom data) is **not** in scope; use Option B guards in TS. Option A is [Future work](#future-work).
 5. **Press event timing** - deferred; ask user in phase 3 before changing event wiring.
 6. **Overlay vs wrapper origin** - deferred; ask user in phase 5/6 if `test/chart/3` overlay misaligns after scales.
-7. **Phase gate** - agent must ask user before phases 2-6 when a deferred row in [Pre-coding decisions](#pre-coding-decisions) applies.
+7. **Phase gate** - agent must ask user before phases **3-6** when a deferred row in [Pre-coding decisions](#pre-coding-decisions) applies. Do not reintroduce reverted phase 2 (`chartAxis.ts`) without approval.
 8. **Scope boundary** - enhancements that do not block `test/chart/*` on LVGL 9.5 belong in [Future work](#future-work), not migration phases.
 
 ---
@@ -556,12 +530,24 @@ Land **in order** (each PR builds on the previous). Suggested titles work as bra
 | Order | Suggested PR title | Plan phases | Repo scope | Delivers |
 |-------|-------------------|-------------|------------|----------|
 | 1 | `chart: native compile (LVGL 9 rename)` | 1 - `chart-api-rename` | native (`chart.cpp`, `style.cpp` stubs) | Green `ninja`; chart runtime still broken |
-| 2 | `chart: JS adapter prep` | 2 - `chart-js-prep` | `src/render/react/components/Chart` | `chartAxis.ts`, `comp.ts` fixes, unit tests; `yarn run typecheck` green |
-| 3 | `chart: wrapper, zoom, and series data` | 3 + 4 - `chart-wrapper-layout`, `chart-series-data` | native (`chart`, `click`, `select`, `style`) | Flex wrapper, scroll zoom, press events, line/bar/scatter data; `test/chart/2` scroll only until PR 4 |
+| 2 | `chart: minimal comp.ts runtime fixes` | 2 - `chart-js-prep` | `src/render/react/components/Chart/comp.ts` only | Style diff fixes; top/bottom data no-ops; `yarn run typecheck` green |
+| 3 | `chart: wrapper, zoom, and series data` | 3 + 4 - `chart-wrapper-layout`, `chart-series-data` | native (`chart`, `click`, `select`, `style`) | Flex wrapper, scroll zoom, press events, line/bar/scatter data; see [PR 3 combined exit](#pr-3-combined-exit) |
 | 4 | `chart: lv_scale axis ticks and labels` | 5 - `chart-scale-axes` | native (`chart.cpp` scales) | Axis ticks and labels; `test/chart/2`, `test/chart/5` |
 | 5 | `chart: smoke tests and docs` | 6 - `chart-bridge-verify` | docs + smoke | Full `test/chart/*` pass; optional `Chart.md`, `trans.spec.ts` |
 
-**Dependencies:** PR 2 after PR 1 (green `ninja`). PR 3 after PR 2 (JS axis normalization ready). PR 4-5 sequential on native chart behavior.
+**Dependencies:** PR 2 after PR 1 (green `ninja`). PR 3 after PR 2 (minimal TS guards in place). PR 4-5 sequential on native chart behavior.
+
+### PR 3 combined exit
+
+PR 3 ships phases 3 and 4 together. Use this matrix instead of reading phase exits in isolation.
+
+| Test | After PR 3 |
+|------|------------|
+| `test/chart/1`, `4` | Series data visible |
+| `test/chart/5` | Scatter points visible (ticks still missing) |
+| `test/chart/2`, `3`, `4` | Scroll zoom works (`scaleX` / `scaleY`) |
+| `test/chart/2` | No month labels or Y ticks yet (PR 4 scale phase) |
+| `test/chart/3` | Press events fire; overlay alignment still deferred |
 
 **Wiki:** plan edits in `doc/wiki/` are separate commits from the main repo PRs above.
 
