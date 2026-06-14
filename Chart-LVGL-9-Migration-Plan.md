@@ -235,7 +235,13 @@ chart.cpp                   C++ Chart::* implementation (MIGRATION TARGET)
 
 - Wrapper / `chart_obj` layout, `lv_scale` widgets, series arrays, press coords, scroll zoom
 
-**Exit:** `yarn run typecheck` passes; no native rebuild. No new files under `Chart/`.
+**Exit:** `yarn run gen:all` passes from repo root (codegen then typecheck; no native rebuild). No new files under `Chart/`.
+
+Verify:
+
+```powershell
+yarn run gen:all
+```
 
 ---
 
@@ -319,7 +325,7 @@ Layout and zoom defaults: [Pre-coding decisions](#pre-coding-decisions) (resolve
 | Working chart zoom (`transform: scaleX/Y`) | [Zoom and event consumers](#zoom-and-event-consumers) (replaces phase 1 no-op stubs) |
 | `Chart::setStyle` override / base `styleTarget` hook | [Style target plumbing](#style-target-plumbing) |
 | `Chart::styleTarget` override | [Wrapper and style routing](#wrapper-and-style-routing) |
-| `getChartTarget()` / click / select fixes | [Zoom and event consumers](#zoom-and-event-consumers) |
+| `getChartTarget()` / click / select fixes | [Zoom and event consumers](#zoom-and-event-consumers) (`Chart::getChartObj()` + `Chart*` cast) |
 | `lv_scale` widgets and label pointers | [Scale widgets for ticks and labels](#scale-widgets-for-ticks-and-labels) |
 | Right-axis theme color bug (`PRIMARY_Y` vs `SECONDARY_Y`) | [Series data writes](#series-data-writes) |
 | Scatter `left_axis` vector conflict | [Series data writes](#series-data-writes) - **fix:** separate `scatter_series` |
@@ -331,7 +337,7 @@ Layout and zoom defaults: [Pre-coding decisions](#pre-coding-decisions) (resolve
 
 - Axis option setters may ignore all arguments; tick/label behavior is intentionally broken until scale phase.
 - Data setters may compile but need not display correctly (no refresh, no series-count fix).
-- Chart scale CSS handlers are no-ops until wrapper phase (`test/chart/2` / `test/chart/4` scroll zoom will not work yet).
+- Chart scale CSS handlers are no-ops until phase 4 zoom ([Zoom and event consumers](#zoom-and-event-consumers); `test/chart/2` / `test/chart/4` scroll zoom will not work yet).
 - Keep commented `setTopAxisData` / `setBottomAxisData` **unchanged**.
 - Keep `instance` as the chart object (no wrapper yet).
 
@@ -531,6 +537,8 @@ Apply updates in an order that keeps chart and scale in sync:
 
 Phase 7 (`chart-js-prep`) delivers `comp.ts` fixes. This phase is docs and smoke only.
 
+**Exit:** all smoke matrix rows pass; `yarn run gen:all:check` green from repo root.
+
 - **`chart_wrap.cpp` unchanged** - bridge method table stays as-is.
 - Update `doc/component/Chart.md` for Scale-based ticks (behavior note only; prop list unchanged).
 
@@ -557,8 +565,12 @@ cd build/x64-pc-windows-msvc
 ninja
 cd ../..
 
-# JS bundles (if TS/doc touched)
+# JS bundles (required for smoke)
 yarn run build
+
+# codegen + typecheck (CI gate; run after phase 7 comp.ts or any manifest/pipe touch)
+yarn run gen:all
+yarn run gen:all:check
 
 # smoke (run all five)
 .\build\x64-pc-windows-msvc\lvgljs.exe run .\test\chart\1\index.js
@@ -568,9 +580,9 @@ yarn run build
 .\build\x64-pc-windows-msvc\lvgljs.exe run .\test\chart\5\index.js
 ```
 
-If manifest/pipe touched: `yarn run gen:all` and `yarn run gen:all:check`.
+If chart-scale zoom semantics change: `gen:all:check` already runs `yarn run test:unit` (includes `trans.spec.ts` chart-scale cases).
 
-If chart-scale zoom semantics change: run `yarn run test:unit` (includes `trans.spec.ts` chart-scale cases).
+**Phase 7 (`chart-js-prep`) only:** `yarn run gen:all` is sufficient (no `gen:all:check` required unless preparing for phase 8 merge).
 
 ---
 
@@ -665,7 +677,7 @@ Land **in order** (each PR builds on the previous). **Default: one plan phase pe
 
 | Check | Expected |
 |-------|----------|
-| `yarn run typecheck` | Passes |
+| `yarn run gen:all` | Passes (codegen + typecheck) |
 | Diff size | `comp.ts` only (~10 lines) |
 | Native | No rebuild required |
 
