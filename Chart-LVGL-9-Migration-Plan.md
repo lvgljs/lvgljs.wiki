@@ -118,8 +118,8 @@ None of `test/chart/*` pass `topAxisData` or `bottomAxisData` (props exist in `C
 
 | Demo | Prop affected | Wrong until phase 7 | Phase 8 smoke impact |
 |------|---------------|---------------------|----------------------|
-| `test/chart/4` | `indicatorStyle` | Pressed-point indicator styling may not update on prop change | Verify scroll + series; dot styling fixed in PR 8 before final smoke |
-| `test/chart/5` | `itemStyle` | Scatter point styling may not diff correctly | Verify ticks + points; point styling fixed in PR 8 before final smoke |
+| `test/chart/4` | `indicatorStyle` | Pressed-point indicator styling may not update on prop change | PR 9 row requires **PR 8** merged; verify scroll + series in earlier PRs |
+| `test/chart/5` | `itemStyle` | Scatter point styling may not diff correctly | PR 9 row requires **PR 8** merged; verify ticks + points in PR 6-7 |
 | `test/chart/1`-`3` | (none of the three bugs) | - | Unaffected by phase 7 deferral |
 
 ---
@@ -174,11 +174,12 @@ User JSX                    React props (FROZEN)
         v
 comp.ts                     ChartProps + setChartProps (internal only may change)
   comp.setLeftAxisData(mapped)
-  comp.setLeftAxisOption(majorLen, minorLen, majorNum, minorNum, drawSize)
+  comp.setLeftAxisOption({ majorLen, minorLen, majorNum, minorNum, drawSize })  // one options object
         |
         v
 chart_wrap.cpp              TJS methods on NativeComponents.Chart (FROZEN)
-  setLeftAxisData, setLeftAxisOption, setType, ...
+  Unpacks option object fields -> Chart::setLeftAxisOption(major_len, ...)
+  setLeftAxisData, setType, ...
         |
         v
 chart.cpp                   C++ Chart::* implementation (MIGRATION TARGET)
@@ -188,8 +189,8 @@ chart.cpp                   C++ Chart::* implementation (MIGRATION TARGET)
 | Layer | Location | Migration rule |
 |-------|----------|----------------|
 | **User API** | `ChartProps`, `doc/component/Chart.md`, `test/chart/*` JSX | **No changes** - same prop names, shapes, and event payloads |
-| **Bridge API** | `chart_wrap.cpp` `ComponentProtoFuncs` | **No changes** - same JS method names and argument shapes (`setLeftAxisOption(major_len, ...)` etc.) |
-| **React adapter** | `comp.ts` | Internal only - minimal runtime guards and style diff fixes; still calls the same bridge methods |
+| **Bridge API** | `chart_wrap.cpp` `ComponentProtoFuncs` | **No changes** - same JS method names; `set*AxisOption` still accepts one **options object** at the JS boundary (bridge unpacks to C++ scalars) |
+| **React adapter** | `comp.ts` | Internal only - minimal runtime guards and style diff fixes; passes the same option objects to bridge methods |
 | **Native impl** | `chart.cpp`, later `click.cpp` / `style.cpp` | LVGL 9 rewrite |
 
 `ChartComp` extends `bridge.NativeRender.NativeComponents.Chart` (see `comp.ts`). Every data/axis call is `this.setLeftAxisData(...)`, `this.setBottomAxisOption(...)`, etc. - the QuickJS bindings exported from `chart_wrap.cpp`. Phase 7 (`chart-js-prep`) **does not** add bridge methods, change user props, or add axis normalization modules.
@@ -264,7 +265,7 @@ Layout and zoom defaults: [Pre-coding decisions](#pre-coding-decisions) (locked 
 1. Rename `lv_chart_set_range` to `lv_chart_set_axis_range` (four range setters).
 2. Delete `draw_event_cb` entirely: registration, definition, and declaration in `chart.hpp`. **Keep** `*AxisLabels` string storage and setters - still needed for scale phase (`lv_scale_set_text_src`).
 3. Replace `lv_chart_set_axis_tick(...)` bodies with **empty stubs** that silence unused parameters (e.g. `(void)major_len;`). Do not create `lv_scale` widgets yet.
-4. Replace direct `series->y_points` / `series->x_points` with the minimal LVGL 9 accessor so the TU compiles, e.g. `lv_chart_get_series_y_array(instance, ser)[j] = ...`. Skip `lv_chart_refresh`, bounds checks, and `uint32_t` cleanup - those belong in [Series data writes](#series-data-writes).
+4. Replace direct `series->y_points` / `series->x_points` with the minimal LVGL 9 accessor so the TU compiles, e.g. `lv_chart_get_series_y_array(instance, ser)[j] = ...`. Use **`instance`** as the chart target in this phase only ([Wrapper and style routing](#wrapper-and-style-routing) retargets all `lv_chart_*` calls to **`chart_obj`**). Skip `lv_chart_refresh`, bounds checks, and `uint32_t` cleanup - those belong in [Series data writes](#series-data-writes).
 5. Confirm `LV_USE_CHART` and `LV_USE_SCALE` remain enabled in `deps/lv_conf_sim.h` and `deps/lv_conf_device.h` (no code change expected).
 6. **`style.cpp` compile stub:** replace `lv_chart_set_zoom_x/y` in `CompSetChartScaleX` / `CompSetChartScaleY` with no-ops (silence `comp`, `x`). Keeps the style pipe and manifest unchanged; real scroll-width zoom lands in [Zoom and event consumers](#zoom-and-event-consumers).
 
@@ -345,10 +346,10 @@ ninja
 2. **Retarget all `lv_chart_*` calls in `chart.cpp`** from `this->instance` to `this->chart_obj` (type, range, series, point count, div lines, etc.). After this phase `instance` is the wrapper only.
 3. Override **`Chart::styleTarget(int32_t type)`** only (see [Chart styleTarget override](#chart-styletarget-override)); base hook already in `comp.cpp` from phase 2.
 4. Wire flex layout (column first; add row when left/right scales appear in [Scale widgets for ticks and labels](#scale-widgets-for-ticks-and-labels)).
-5. `lv_obj_set_user_data(instance, this)` and group membership stay on wrapper.
-6. Click flags on `chart_obj` with `LV_OBJ_FLAG_EVENT_BUBBLE` so wrapper receives bubbled events.
+5. `lv_obj_set_user_data(instance, this)` and **group membership stay on wrapper** (`instance`), not on `chart_obj`.
+6. Click flags on **`chart_obj`** with **`LV_OBJ_FLAG_EVENT_BUBBLE`** so input events bubble to the wrapper/group target.
 
-**Focus / press:** if `test/chart/3` press or focus misbehaves after PR 3, verify in PR 4 (default press path **(A)**); adjust group target only if bubble path is insufficient.
+**Group vs bubble (accepted risk until PR 4):** PR 3 wires flags and membership; PR 4 exit confirms `test/chart/3` `onPressed` fires with wrapper group + bubbled `chart_obj` events. If press fails, try default press path **(A)** first; move group target to `chart_obj` only as a last resort (document in PR notes).
 
 ### Chart styleTarget override
 
@@ -455,7 +456,7 @@ Deliver in two sub-steps (two PRs; both are phase 6):
 1. **6a - bottom scale:** custom labels (`test/chart/2`) - matches example 2
 2. **6b - left/right scales:** numeric Y + scatter axes (`test/chart/2`, `test/chart/5`) - row+column flex
 
-### Three scale configuration paths
+### Three scale configuration paths {#three-scale-configuration-paths}
 
 Classification uses **native** state: non-empty `*_axis_labels` vectors (from `set*AxisLabels`) and range setters. `comp.ts` passes props unchanged. Native applies the mapping below to `lv_scale`.
 
@@ -509,6 +510,18 @@ Apply updates in an order that keeps chart and scale in sync:
 
 **Exit:** `test/chart/2` bar chart with month labels and dual Y series; `test/chart/5` scatter axis ticks. No top scale widget (default **(A)**).
 
+**Wrapper sizing acceptance (default A, ties to [Wrapper sizing](#wrapper-sizing)):** In `test/chart/2`, outer wrapper remains **200x150**; left/right `drawSize: 50`, bottom `drawSize: 40`. Plot area plus all scale widgets must fit inside that box without clipping month labels or dual Y ticks. PR 6-7 exit re-checks this row.
+
+### Phase 6 failure modes (accepted) {#phase-6-failure-modes-accepted}
+
+| Risk | Symptom | Mitigation |
+|------|---------|------------|
+| Category axis treated as numeric | `test/chart/2` shows ~45 bottom ticks instead of 12 month labels | Use [Three scale configuration paths](#three-scale-configuration-paths) category row when `*AxisLabels` is non-empty; never apply numeric `majorNum`/`minorNum` tick formula |
+| Scatter bottom treated as category | `test/chart/5` missing or wrong X ticks | Use numeric horizontal row when labels empty and `bottomAxisRange` set |
+| Layout overflow after scales | Scales clip or push plot outside 200x150 | Default wrapper sizing **(A)**; `drawSize` consumed inside wrapper; call `lv_obj_update_layout(instance)` after structural changes ([Dynamic layout](#dynamic-layout)) |
+| Late axis props | Empty ticks until second render | `ensureScale` on setter entry; refresh label pointers without recreating scale when possible |
+| PR 6a lands but 6b blocked | Month labels OK, Y ticks missing | Accept partial progress; do not close phase 8 until PR 7 passes `test/chart/2` dual Y and `test/chart/5` ticks |
+
 ---
 
 ## Minimal comp.ts fixes
@@ -555,7 +568,7 @@ yarn run gen:all
 
 **Files:** `chart_wrap.cpp`, `doc/component/Chart.md` (optional)
 
-Phase 7 (`chart-js-prep`) delivers `comp.ts` fixes. This phase is docs and **manual** smoke only - there is no automated `test/chart/*` job in CI today.
+Phase 7 (`chart-js-prep`) delivers `comp.ts` fixes. **PR 9 depends on PR 8** for smoke matrix rows that check `indicatorStyle` / `itemStyle` (`test/chart/4`, `test/chart/5`). This phase is docs and **manual** smoke only - there is no automated `test/chart/*` job in CI today ([Future work](#future-work)).
 
 **Exit:** all smoke matrix rows pass via manual runs; `yarn run gen:all:check` green from repo root.
 
@@ -571,8 +584,8 @@ Apply [Pre-coding decisions](#pre-coding-decisions) locked defaults (overlay **(
 | `test/chart/1` | Live line updates, dual series, theme color (default LINE type) | Two lines animate without crash |
 | `test/chart/2` | Bar, dual Y, bottom labels, axis options, `scaleX(3)` | Scrollable wide bar chart with month labels; scales fit inside 200x150 wrapper |
 | `test/chart/3` | `onPressed` / `pressedPointPos` | Press events fire (**required**). Overlay alignment: default **(C)** - offset acceptable unless user chose A/B ([Pre-coding decisions](#pre-coding-decisions)) |
-| `test/chart/4` | Large dataset, negative range, `scaleY`, indicator style | Long line plot scrolls vertically; indicator styling correct after phase 7 |
-| `test/chart/5` | Scatter, numeric bottom X + left Y scales | Scatter points with axis ticks; `itemStyle` correct after phase 7 |
+| `test/chart/4` | Large dataset, negative range, `scaleY`, indicator style | Long line plot scrolls vertically; **indicator styling requires PR 8** ([Smoke demos vs phase 7 `comp.ts` bugs](#smoke-demos-vs-phase-7-comp-ts-bugs)) |
+| `test/chart/5` | Scatter, numeric bottom X + left Y scales | Scatter points with axis ticks; **point `itemStyle` requires PR 8** (same section) |
 
 ### Verification commands
 
@@ -630,7 +643,7 @@ End-state reference (after phases 3-7). During phases 1-2, follow phase sections
 
 ## Risks and decisions
 
-1. **Layout complexity** - Left + bottom + right scales need row+column flex; top axis uses default **(A)** (no widget) unless user picks **(B)** in phase 6.
+1. **Layout complexity** - Left + bottom + right scales need row+column flex; top axis uses default **(A)** (no widget) unless user picks **(B)** in phase 6. **Mitigation:** [Phase 6 failure modes (accepted)](#phase-6-failure-modes-accepted); PR 6 then PR 7 split.
 2. **Backward compatibility** - User `<Chart />` props and bridge method names stay frozen. `comp.ts` may change internally in phase 7; `topAxisData` / `bottomAxisData` remain accepted props with no-op adapter (Option B).
 3. **`LV_CHART_POINT_NONE`** - now `INT32_MAX`; macro checks in `click.cpp` remain correct.
 4. **Bridge plan alignment** - [Chart runtime fixes](Bridge-&-Component-Alignment-Plan#chart-runtime-fixes) Option A (enable top/bottom data) is **not** in scope; use Option B guards in TS (phase 7). Option A is [Future work](#future-work).
@@ -639,8 +652,10 @@ End-state reference (after phases 3-7). During phases 1-2, follow phase sections
 7. **Phase gate** - use [Resolved (locked in)](#resolved-locked-in) defaults; ask user only for [Optional upgrades](#optional-upgrades). Do not reintroduce reverted `chart-js-prep` extras (`chartAxis.ts`) without approval.
 8. **Scope boundary** - enhancements that do not block `test/chart/*` on LVGL 9.5 belong in [Future work](#future-work), not migration phases.
 9. **PR size** - default one phase per PR ([Suggested PR split](#suggested-pr-split)); bundled PRs need explicit user OK.
-10. **`comp.ts` timing** - native phases 3-6 may run with known `comp.ts` bugs; see [Smoke demos vs phase 7 `comp.ts` bugs](#smoke-demos-vs-phase-7-comp-ts-bugs). Do not pull `chart-js-prep` forward unless smoke or a native phase truly requires it.
-11. **Manual smoke** - phase 8 / PR 9 success requires local `lvgljs.exe run test/chart/*/index.js`; not gated by CI until a chart job is added separately.
+10. **`comp.ts` timing** - native phases 3-6 may run with known `comp.ts` bugs; see [Smoke demos vs phase 7 `comp.ts` bugs](#smoke-demos-vs-phase-7-comp-ts-bugs). Do not pull `chart-js-prep` forward unless smoke or a native phase truly requires it. **Mitigation:** PR 8 before PR 9; smoke matrix rows 4-5 document PR 8 dependency.
+11. **Manual smoke** - phase 8 / PR 9 success requires local `lvgljs.exe run test/chart/*/index.js`; not gated by CI until a chart job is added ([Future work](#future-work)).
+12. **Wrapper sizing regression** - scales may steal space from plot area vs LVGL 8.2. **Mitigation:** locked default **(A)**; [Wrapper sizing acceptance](#scale-widgets-for-ticks-and-labels) on `test/chart/2` 200x150 + `drawSize` in PR 6-7 exit.
+13. **Group vs bubble** - wrong group target breaks `test/chart/3`. **Mitigation:** phase 3 wiring + PR 4 verification ([Group vs bubble](#wrapper-and-style-routing)); press path **(A)** before group-target hacks.
 
 ---
 
@@ -685,8 +700,9 @@ Land **in order** (each PR builds on the previous). **Default: one plan phase pe
 | Test | After PR 4 |
 |------|------------|
 | `test/chart/2`, `4` | Scroll zoom works (`scaleX` / `scaleY`) |
-| `test/chart/3` | Press events fire; overlay offset OK per smoke default **(C)** |
-| All | Series/ticks may still be wrong until PR 5-7; style diff bugs until PR 8 |
+| `test/chart/3` | **`onPressed` fires** (required); group on wrapper, click flags + bubble on `chart_obj` |
+| `test/chart/3` overlay | Offset acceptable per smoke default **(C)** - not a PR 4 fail |
+| All | Series/ticks may still be wrong until PR 5-7; style diff bugs until PR 8 ([Smoke demos](#smoke-demos-vs-phase-7-comp-ts-bugs)) |
 
 ### PR 5 exit (series data)
 
@@ -700,8 +716,9 @@ Land **in order** (each PR builds on the previous). **Default: one plan phase pe
 
 | Test | After PR 6-7 |
 |------|------------|
-| `test/chart/2` | Month labels + dual Y ticks |
+| `test/chart/2` | Month labels + dual Y ticks; **200x150** wrapper with `drawSize` 50/50/40 - no clip ([Wrapper sizing acceptance](#scale-widgets-for-ticks-and-labels)) |
 | `test/chart/5` | Scatter axis ticks (point `itemStyle` still PR 8) |
+| Category vs numeric | Bottom month labels use category path; scatter X uses numeric path ([Phase 6 failure modes](#phase-6-failure-modes-accepted)) |
 
 ### PR 8 exit (comp.ts)
 
@@ -715,10 +732,11 @@ Land **in order** (each PR builds on the previous). **Default: one plan phase pe
 
 | Check | Expected |
 |-------|----------|
+| **PR 8 merged** | Required before final smoke (`indicatorStyle` / `itemStyle` rows) |
 | `ninja` | Green (native from prior PRs) |
 | `yarn run build` | Bundles for all five demos |
 | `yarn run gen:all:check` | Green |
-| `lvgljs.exe run test/chart/1` through `5` | All smoke matrix rows pass |
+| `lvgljs.exe run test/chart/1` through `5` | All [smoke matrix](#smoke-matrix) rows pass (manual; no CI gate) |
 | `chart_wrap.cpp` | Unchanged |
 | `Chart.md` | Optional Scale-behavior note only |
 
@@ -739,6 +757,7 @@ Land **in order** (each PR builds on the previous). **Default: one plan phase pe
 | Unused `bottom_axis` / `top_axis` members in `chart.hpp` | Remove or wire when Option A is implemented |
 | `comp.refresh()` / native `refresh()` bridge | Re-expose chart refresh to JS if apps need it |
 | Generic wrapper transform for chart zoom | Alternative to scroll + wider `chart_obj` (rejected for migration) |
+| Chart demo CI | Add `lvgljs.exe run test/chart/*/index.js` (or screenshot job) after migration closes; phase 8 stays manual until then |
 
 ---
 
